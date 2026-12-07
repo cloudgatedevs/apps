@@ -79,6 +79,10 @@ These are public presentation/access settings, not credentials or tenant-wide sw
 IdP registration, allowed return URLs, Wallet and business policies retain their separate setup.
 This contract requires the backend release supporting `appSettings`; older servers ignore it.
 
+### Workflow access
+
+Version 3.1 uses server-side API proxy credentials and IdP permission gates. See [workflow access and upgrade steps](./WORKFLOW-ACCESS.md).
+
 ### Environment files
 
 Each roll-out renders its own **`.env.development`** (sandbox gateway slot, `{{environment}}` = `sbx`) or
@@ -90,7 +94,7 @@ for sandbox apps.
 
 ### `.env.example` placeholders
 
-`{{hubUrl}}`, `{{apiUrl}}`, `{{workflowGatewayUrl}}`, `{{tenancyName}}`, `{{apiKey}}`, `{{apiSecret}}`
+`{{hubUrl}}`, `{{apiUrl}}`, `{{workflowGatewayUrl}}`, `{{tenancyName}}`
 (shared with Quick Start) plus `{{environment}}` (`sbx`/`prod`), `{{projectPath}}` (the controller path
 actually used), `{{webAppId}}` (this environment's web app ID), `{{appBaseUrl}}` and `{{idpReturnUrl}}` (the live URL) and `{{wsPassword}}` (a fresh
 password for the first basic-auth WebSocket channel in the bundle).

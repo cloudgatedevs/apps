@@ -4,9 +4,17 @@
   "method": "POST",
   "allowAnonymous": true,
   "enableLogging": true,
-  "description": "Storefront content pages: 'nav' lists published pages for the header and footer, 'get' returns one published page by slug (markdown body). Gateway-anonymous; no IdP node (nothing per-user), so the chain is Plan → Run → Shape.",
-  "entry": "Plan",
+  "description": "Storefront content pages: 'nav' lists published pages for the header and footer, 'get' returns one published page by slug (markdown body). Public action with an anonymous-capable IdP entry; signed-in callers must have its app permission.",
+  "entry": "IdpAuth",
   "nodes": [
+    {
+      "name": "IdpAuth",
+      "type": "idp",
+      "output": "userInfo",
+      "next": "Plan",
+      "permission": "apps.shop.pages",
+      "allowAnonymous": true
+    },
     {
       "name": "Plan",
       "type": "function",

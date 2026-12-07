@@ -12,7 +12,8 @@
       "type": "idp",
       "output": "userInfo",
       "allowAnonymous": false,
-      "next": "Plan"
+      "next": "Plan",
+      "permission": "apps.pos.pos-sale"
     },
     {
       "name": "Plan",

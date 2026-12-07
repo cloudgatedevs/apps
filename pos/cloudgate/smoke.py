@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Smoke tests for the POS's Cloudgate backend.
 
-Calls the published actions through the gateway exactly the way the apps do (HMAC-signed
+Calls the published actions through the gateway exactly the way the apps do (app-proxied
 requests plus an IdP bearer token) and checks the response shapes. Every POS action needs a
 signed-in user, so two tokens drive the two halves:
 
@@ -12,12 +12,9 @@ signed-in user, so two tokens drive the two halves:
 Tokens come from the browser after signing in (DevTools -> Application -> Local Storage ->
 idp_access_token). Without a token that half is reported as skipped, not failed.
 
-Reads .env for the gateway (VITE_CLOUDGATE_API_URL / _ENV / _PROJECT) and signing keys
-(VITE_API_KEY / VITE_API_SECRET). Hosts under *.localhost only resolve in browsers, so those are
+Reads .env for app identity and gateway configuration. Hosts under *.localhost only resolve in browsers, so those are
 dialled as 127.0.0.1 with a Host header.
 """
-import hashlib
-import hmac
 import json
 import os
 import sys
@@ -46,8 +43,8 @@ ENV = read_env(os.path.join(ROOT, ".env"))
 GATEWAY = ENV.get("VITE_CLOUDGATE_API_URL", "").rstrip("/")
 API_ENV = ENV.get("VITE_CLOUDGATE_API_ENV", "sbx").strip("/")
 PROJECT = ENV.get("VITE_CLOUDGATE_API_PROJECT", "pos").strip("/")
-API_KEY = ENV.get("VITE_API_KEY", "")
-API_SECRET = ENV.get("VITE_API_SECRET", "")
+TENANT = ENV.get('VITE_IDP_TENANCY_NAME', '')
+APP_ID = ENV.get('VITE_CLOUDGATE_WEB_APP_ID', '')
 
 
 class Gateway:
@@ -66,10 +63,8 @@ class Gateway:
         headers = {"Content-Type": "application/json"}
         if self.host_header:
             headers["Host"] = self.host_header
-        if API_KEY and API_SECRET:
-            ts = str(int(time.time() * 1000))
-            sig = hmac.new(API_SECRET.encode(), (ts + "POST" + path + payload).encode(), hashlib.sha512).hexdigest()
-            headers.update({"X-Api-Key": API_KEY, "X-Timestamp": ts, "X-Authentication-Signature": sig})
+        if not TENANT or not APP_ID: raise RuntimeError('Configure the tenant and web app ID for proxy checks.')
+        path = f'/api/app-proxy/{urllib.parse.quote(TENANT, safe="")}/{APP_ID}' + path
         if self.token:
             headers["Authorization"] = "Bearer " + self.token
         req = urllib.request.Request(self.base + path, data=payload.encode(), headers=headers, method="POST")
@@ -361,7 +356,7 @@ def main(argv):
     if not GATEWAY:
         print("VITE_CLOUDGATE_API_URL is not set in .env")
         return 2
-    print(f"Smoke testing {GATEWAY}/{API_ENV}/{PROJECT}  (signed: {'yes' if API_KEY and API_SECRET else 'no'}, teller: {'yes' if teller else 'no'}, admin: {'yes' if admin else 'no'})")
+    print(f"Smoke testing {GATEWAY}/{API_ENV}/{PROJECT}  (proxy private actions, teller: {'yes' if teller else 'no'}, admin: {'yes' if admin else 'no'})")
     state = {}
     run_teller(Gateway(teller or None), state, keep)
     run_admin(Gateway(admin or None), state)

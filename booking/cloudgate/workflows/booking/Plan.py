@@ -572,6 +572,6 @@ def plan(snapshot, request, identity=None, now=None, internal=False):
     return sql+'SELECT '+q(encoded(result))+' AS payload;',result
 
 d=request()
-if d.get('op')=='maintenance' or str(d.get('op','')).startswith(('payment-','refund-')): raise Exception('Internal operation.')
+require(d.get('op') in ('catalog', 'availability', 'quote', 'hold', 'get', 'cancel', 'reschedule', 'waitlist'),'Use the private booking action.')
 sql,result=plan(snapshot(),d,obj('IdpAuth',{}))
 return sql

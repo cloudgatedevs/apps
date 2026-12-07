@@ -72,7 +72,7 @@ class Handler(BaseHTTPRequestHandler):
                         references += [current['settings'].get(k,'') for k in ('logo_url','icon_url','favicon_url','hero_image_url','about_image_url')]
                         result=delete_media(DATA_DIR/'media',d.get('id'),references)
                     else:raise ValueError('Unknown media operation.')
-            elif route=='/api/booking':
+            elif route in ('/api/booking','/api/booking-admin','/api/booking-account'):
                 if str(d.get('op','')).startswith(('payment-','refund-')) or d.get('op')=='maintenance':raise ValueError('Internal operation.')
                 result=run(d,ADMIN if admin else None)
             elif route=='/api/checkout':

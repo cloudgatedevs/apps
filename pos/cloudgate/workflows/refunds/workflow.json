@@ -12,7 +12,8 @@
       "type": "idp",
       "output": "userInfo",
       "allowAnonymous": false,
-      "next": "ReadPlan"
+      "next": "ReadPlan",
+      "permission": "apps.pos.refunds"
     },
     {
       "name": "ReadPlan",

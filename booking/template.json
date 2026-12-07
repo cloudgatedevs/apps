@@ -2,7 +2,7 @@
   "id": "booking",
   "name": "Cloudgate Booking",
   "category": "Appointments",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "A booking site with service discovery, appointments, staff, resources, availability, payments and customer accounts, built on the shared Cloudgate React back office.",
   "folder": "booking",
   "framework": "React",
@@ -36,7 +36,7 @@
     "Self-service rescheduling, cancellation, booking access links and calendar downloads",
     "Back office calendar, clients, staff hours, resources, waitlist, promotions and reports",
     "Email outbox and scheduled reminders; payment recovery and protected refunds",
-    "Logs page in the back office: this business’s workflow calls, timings and errors, read from Cloudgate",
+    "Logs page in the back office: this business\u2019s workflow calls, timings and errors, read from Cloudgate",
     "Website analytics in the back office: views, sessions, visitors, pages, countries, traffic sources and devices from Cloudgate Web App Insights"
   ],
   "requirements": [
@@ -101,5 +101,90 @@
     "theme_info": "#0369a1",
     "enable_public_website": "true",
     "require_public_website_login": "false"
+  },
+  "workflowAccess": {
+    "useApiProxy": true,
+    "permissions": [
+      {
+        "route": "booking",
+        "key": "apps.booking.booking",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "booking-account",
+        "key": "apps.booking.booking-account",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "booking-admin",
+        "key": "apps.booking.booking-admin",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "checkout",
+        "key": "apps.booking.checkout",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "notifications",
+        "key": "apps.booking.notifications",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "payment-status",
+        "key": "apps.booking.payment-status",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "reconcile",
+        "key": "apps.booking.reconcile",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "refund",
+        "key": "apps.booking.refund",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      }
+    ]
   }
 }

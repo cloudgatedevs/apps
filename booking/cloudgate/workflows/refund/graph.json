@@ -87,7 +87,7 @@
       "IdpOuputType": 2,
       "IdpAuthorizeAllowAnonymous": false,
       "IdpAuthorizeRole": null,
-      "IdpAuthorizePermission": null,
+      "IdpAuthorizePermission": "apps.booking.refund",
       "IdpUsersSkip": null,
       "IdpUsersTake": null,
       "IdpUsersFilter": null,

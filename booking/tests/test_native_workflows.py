@@ -66,19 +66,19 @@ class NativeTests(unittest.TestCase):
      return {'Id':123,'PaymentUrl':'https://wallet.example/pay/123','GrossAmount':75000,'Currency':'ZAR','Status':0}
     self.native('checkout',req,wallet=wallet,origin=origin)
  def test_native_service_photo_create_edit_and_delete(self):
-  created=self.native('booking',dict(op='admin-save',entity='services',record=dict(name='Guitar lesson',category='Lessons',price=25000,active=1,staff_ids=[1],image_url='https://cdn.example/guitar.jpg')),ADMIN)
+  created=self.native('booking-admin',dict(op='admin-save',entity='services',record=dict(name='Guitar lesson',category='Lessons',price=25000,active=1,staff_ids=[1],image_url='https://cdn.example/guitar.jpg')),ADMIN)
   ident=created['Id']
   service=next(s for s in self.native('booking',{'op':'catalog'})['services'] if s['Id']==ident)
   self.assertEqual(service['image_url'],'https://cdn.example/guitar.jpg')
-  self.native('booking',dict(op='admin-save',entity='services',record=dict(Id=ident,name='Advanced guitar lesson',image_url='',price=35000)),ADMIN)
+  self.native('booking-admin',dict(op='admin-save',entity='services',record=dict(Id=ident,name='Advanced guitar lesson',image_url='',price=35000)),ADMIN)
   self.assertEqual(next(s for s in self.native('booking',{'op':'catalog'})['services'] if s['Id']==ident)['price'],35000)
-  with self.assertRaisesRegex(ValueError,'Admin access'):self.native('booking',dict(op='admin-delete-service',Id=ident))
-  self.native('booking',dict(op='admin-delete-service',Id=ident),ADMIN)
+  with self.assertRaisesRegex(ValueError,'Admin access'):self.native('booking-admin',dict(op='admin-delete-service',Id=ident))
+  self.native('booking-admin',dict(op='admin-delete-service',Id=ident),ADMIN)
   self.assertNotIn(ident,[s['Id'] for s in self.native('booking',{'op':'catalog'})['services']])
  def test_native_admin_rejected(self):
-  with self.assertRaisesRegex(ValueError,'Admin access'):self.native('booking',{'op':'admin-data'})
+  with self.assertRaisesRegex(ValueError,'Admin access'):self.native('booking-admin',{'op':'admin-data'})
  def test_native_admin_allowed(self):
-  result=self.native('booking',{'op':'admin-data'},ADMIN);self.assertIn('customers',result)
+  result=self.native('booking-admin',{'op':'admin-data'},ADMIN);self.assertIn('customers',result)
  def test_native_account_identity_reaches_checkout_and_status(self):
   user={'Id':42,'Role':'Customer','Email':'account@example.com','IsActive':True}
   self.run_op('admin-settings',settings={'website_url':'https://studio.example'},_identity=ADMIN)
@@ -93,15 +93,15 @@ class NativeTests(unittest.TestCase):
   self.native('checkout',req,user,wallet)
   self.assertEqual(self.native('payment-status',req,user,wallet)['status'],'confirmed')
   self.assertEqual(calls,['create','get'])
-  self.assertEqual(self.native('booking',{'op':'account'},user)['bookings'][0]['reference'],b['reference'])
+  self.assertEqual(self.native('booking-account',{'op':'account'},user)['bookings'][0]['reference'],b['reference'])
  def test_native_quote_and_frontdesk_reservation(self):
   quote=self.native('booking',{'op':'quote','service_ids':[1]})
   self.assertEqual(quote['due'],75000)
   slot=self.slot();key=secrets.token_hex(16)
   request=dict(op='admin-hold',quote=quote,service_ids=[1],starts=slot['starts'],staff_id=slot['staff_id'],name='Native Front Desk',email='native-frontdesk@example.com',consent=True,token=self.token,request_key=key)
-  with self.assertRaisesRegex(ValueError,'Admin access'):self.native('booking',request)
-  result=self.native('booking',request,ADMIN);self.assertEqual(result['status'],'held')
-  self.native('booking',dict(op='admin-abandon-hold',request_key=key),ADMIN)
+  with self.assertRaisesRegex(ValueError,'Admin access'):self.native('booking-admin',request)
+  result=self.native('booking-admin',request,ADMIN);self.assertEqual(result['status'],'held')
+  self.native('booking-admin',dict(op='admin-abandon-hold',request_key=key),ADMIN)
   self.assertEqual(self.snapshot()['bookings'][0]['status'],'cancelled')
  def test_native_request_text_cannot_become_python(self):
   slot=self.slot();value='"""; raise Exception("INJECTED") # ${IdpAuth}'

@@ -31,8 +31,20 @@ async function api(action, data, admin = false) {
   const response = await fetch(apiOrigin + '/api/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Studio-Preview': '1', ...(admin ? { 'X-Preview-Role': 'admin' } : {}) }, body: JSON.stringify(data) });
   return { status: response.status, body: await response.text() };
 }
+async function selectAvailableDay(container) {
+  // Tomorrow may be Sunday. Use actual fixture availability rather than the host's weekday.
+  for (let offset = 1; offset <= 14; offset++) {
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Johannesburg' }).format(new Date(Date.now() + offset * 86400000));
+    const response = await api('booking', { op: 'availability', service_ids: [1], date: day });
+    if (response.status === 200 && JSON.parse(response.body).slots?.length) {
+      await container.getByLabel('Choose a day', { exact: true }).fill(day);
+      return;
+    }
+  }
+  throw new Error('The isolated booking fixture has no available date in the next two weeks.');
+}
 async function start(connected) {
-  const env = { VITE_CLOUDGATE_API_URL: connected ? 'https://gateway.example.invalid' : '', VITE_CLOUDGATE_API_PROJECT: 'booking', VITE_CLOUDGATE_API_ENV: 'sbx', VITE_API_KEY: '', VITE_API_SECRET: '', VITE_IDP_BASE_URL: 'https://hub.example.invalid', VITE_IDP_API_URL: 'https://api.example.invalid', VITE_IDP_TENANCY_NAME: 'booking', VITE_CLOUDGATE_WEB_APP_ID: appId, VITE_IDP_RETURN_URL: '' };
+  const env = { VITE_CLOUDGATE_API_URL: connected ? 'https://gateway.example.invalid' : '', VITE_CLOUDGATE_API_PROJECT: 'booking', VITE_CLOUDGATE_API_ENV: 'sbx', VITE_IDP_BASE_URL: 'https://hub.example.invalid', VITE_IDP_API_URL: 'https://api.example.invalid', VITE_IDP_TENANCY_NAME: 'booking', VITE_CLOUDGATE_WEB_APP_ID: appId, VITE_IDP_RETURN_URL: '' };
   server = await createServer({ root, configFile: false, envDir: false, mode: connected ? 'development' : 'preview', plugins: [react()], logLevel: 'warn',
     define: Object.fromEntries(Object.entries(env).map(([key, value]) => ['import.meta.env.' + key, JSON.stringify(value)])),
     server: { host: '127.0.0.1', port: 3292, strictPort: true, proxy: { '/api': apiOrigin } } });
@@ -52,6 +64,7 @@ try {
   await page.goto(origin + '/book?service=1');
   await page.getByRole('heading', { name: 'What would you like to book?' }).waitFor();
   await page.getByRole('button', { name: 'Find a time' }).click();
+  await selectAvailableDay(page);
   await page.locator('.slots button').first().click();
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByLabel('Full name', { exact: true }).fill('SDK Booking Test');
@@ -66,6 +79,7 @@ try {
   await page.locator('.appointment-card .badge.confirmed').waitFor();
   const reference = new URL(page.url()).searchParams.get('ref');
   await page.getByRole('button', { name: 'Reschedule', exact: true }).click();
+  await selectAvailableDay(page.getByRole('dialog'));
   await page.getByRole('dialog').locator('.slots button').last().click();
   await page.getByRole('button', { name: 'Confirm new time' }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
@@ -180,6 +194,12 @@ try {
     const url = new URL(route.request().url()), pathname = url.pathname;
     calls.push(pathname);
     const reply = json => route.fulfill({ json });
+    if (pathname.endsWith('/Logout')) {
+      assert.equal(route.request().postDataJSON().refreshToken, 'isolated-refresh');
+      assert.equal(route.request().headers().authorization, undefined);
+      return reply({ loggedOut: true });
+    }
+    if (pathname.endsWith('/developer-workspace/workflows')) return reply({ appId: 'booking', environment: 'sbx', projectPath: 'booking', status: 'ready', revision: 'a'.repeat(64), canApply: false, workflows: [] });
     if (pathname.endsWith('/website')) return reply({ values: { ...DEFAULT_SETTINGS, app_name: 'SDK Booking Studio', theme_density: 'flex' }, revision: appId, allowSelfRegistration: false });
     assert.equal(route.request().headers().authorization, 'Bearer ' + token);
     if (pathname.endsWith('/profile')) return reply({ id: 1, name: 'Alex', surname: 'Builder', email: 'alex@example.invalid', role, isEmailConfirmed: true, rolePermissions: grants ? BACKOFFICE_PERMISSION_KEYS.map(key => ({ key, value: 'true' })) : [] });

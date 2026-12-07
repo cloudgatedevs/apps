@@ -12,7 +12,8 @@
       "type": "idp",
       "output": "userId",
       "allowAnonymous": true,
-      "next": "Plan"
+      "next": "Plan",
+      "permission": "apps.shop.contact"
     },
     {
       "name": "Plan",

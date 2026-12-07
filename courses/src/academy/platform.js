@@ -1,4 +1,5 @@
-import { createCloudgatePlatform, createCloudgateClient } from '@cloudgatedevs/cloudgate-client-react';
+import { createWorkflowClient } from '../workflow-client';
+import { createCloudgatePlatform } from '@cloudgatedevs/cloudgate-client-react';
 import { configurePreview } from './preview-platform';
 import { protectAcademyMedia } from './media-guard';
 export const preview = import.meta.env.DEV && import.meta.env.MODE === 'preview';
@@ -11,11 +12,7 @@ const config = {
 };
 export const cloudgate = createCloudgatePlatform(preview ? configurePreview(config) : config);
 if (preview) cloudgate.login = () => location.assign('/?signIn=1');
-export const workflow = !preview && config.gatewayUrl ? createCloudgateClient({
-  baseUrl: config.gatewayUrl, environment: config.environment, basePath: config.projectPath,
-  apiKey: import.meta.env.VITE_API_KEY, apiSecret: import.meta.env.VITE_API_SECRET,
-  headers: () => cloudgate.auth.authHeader(), timeoutMs: 20000,
-}) : null;
+export const workflow = !preview && config.gatewayUrl ? createWorkflowClient(cloudgate, ["catalog"]) : null;
 protectAcademyMedia(cloudgate, async () => {
   const { call } = await import('./api');
   return call('workspace');

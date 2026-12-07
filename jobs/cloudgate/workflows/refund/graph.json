@@ -90,7 +90,7 @@
       "IdpOuputType": 2,
       "IdpAuthorizeAllowAnonymous": false,
       "IdpAuthorizeRole": null,
-      "IdpAuthorizePermission": null,
+      "IdpAuthorizePermission": "apps.jobs.refund",
       "IdpUsersSkip": null,
       "IdpUsersTake": null,
       "IdpUsersFilter": null,

@@ -87,7 +87,7 @@
       "IdpOuputType": 2,
       "IdpAuthorizeAllowAnonymous": false,
       "IdpAuthorizeRole": null,
-      "IdpAuthorizePermission": null,
+      "IdpAuthorizePermission": "apps.courses.sessions",
       "IdpUsersSkip": null,
       "IdpUsersTake": null,
       "IdpUsersFilter": null,

@@ -7,8 +7,7 @@ export async function call(op,data={},admin=false,route){
   let result;
   if(!preview){
     if(!workflow)throw new Error('Configure the Jobs workflow gateway before connecting.');
-    try{result=await workflow.post('/'+route,{...data,op});}
-    catch(error){if(error.status===401&&cloudgate.auth.enabled&&await cloudgate.auth.refresh())result=await workflow.post('/'+route,{...data,op});else throw error;}
+    result=await workflow.post('/'+route,{...data,op});
   }
   else{const response=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json','X-Jobs-Preview':'1','X-Preview-Role':previewRole()},body:JSON.stringify({...data,op})});result=await response.json();if(!response.ok)throw new Error(result.error||'Request failed.');}
   if(result?.error)throw new Error(result.error);return result;

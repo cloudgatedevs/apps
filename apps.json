@@ -4,7 +4,7 @@
       "id": "shop",
       "name": "Cloudgate Shop",
       "category": "Commerce",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "description": "Online storefront, variants, stock, hosted Wallet checkout, order tracking and commerce management with a shared Cloudgate React SDK back office.",
       "folder": "shop",
       "framework": "React",
@@ -107,13 +107,216 @@
         "theme_custom_palette": "{\"name\":\"Shop Classic\",\"colors\":{\"theme_primary\":\"#18181b\",\"theme_secondary\":\"#4f46e5\",\"theme_neutral\":\"#71717a\",\"theme_success\":\"#15803d\",\"theme_warning\":\"#a16207\",\"theme_danger\":\"#be123c\",\"theme_info\":\"#0369a1\"}}",
         "enable_public_website": "true",
         "require_public_website_login": "false"
+      },
+      "workflowAccess": {
+        "useApiProxy": true,
+        "permissions": [
+          {
+            "route": "account",
+            "key": "apps.shop.account",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-categories",
+            "key": "apps.shop.admin-categories",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-customers",
+            "key": "apps.shop.admin-customers",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-dashboard",
+            "key": "apps.shop.admin-dashboard",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-inventory",
+            "key": "apps.shop.admin-inventory",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-messages",
+            "key": "apps.shop.admin-messages",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-orders",
+            "key": "apps.shop.admin-orders",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-pages",
+            "key": "apps.shop.admin-pages",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-products",
+            "key": "apps.shop.admin-products",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-settings",
+            "key": "apps.shop.admin-settings",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "cart",
+            "key": "apps.shop.cart",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "catalog",
+            "key": "apps.shop.catalog",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "checkout",
+            "key": "apps.shop.checkout",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "contact",
+            "key": "apps.shop.contact",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "newsletter",
+            "key": "apps.shop.newsletter",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "pages",
+            "key": "apps.shop.pages",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "payment-reconcile",
+            "key": "apps.shop.payment-reconcile",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "payment-status",
+            "key": "apps.shop.payment-status",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "payments",
+            "key": "apps.shop.payments",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "refunds",
+            "key": "apps.shop.refunds",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          }
+        ]
       }
     },
     {
       "id": "pos",
       "name": "Cloudgate POS",
       "category": "Commerce",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "description": "Barcode point of sale with cash and Wallet payments, shifts, inventory, returns and a Cloudgate React SDK back office.",
       "folder": "pos",
       "framework": "React",
@@ -218,13 +421,192 @@
         "theme_custom_palette": "{\"name\":\"POS Slate\",\"colors\":{\"theme_primary\":\"#0f172a\",\"theme_secondary\":\"#2563eb\",\"theme_neutral\":\"#64748b\",\"theme_success\":\"#15803d\",\"theme_warning\":\"#a16207\",\"theme_danger\":\"#be123c\",\"theme_info\":\"#0369a1\"}}",
         "enable_public_website": "true",
         "require_public_website_login": "true"
+      },
+      "workflowAccess": {
+        "useApiProxy": true,
+        "permissions": [
+          {
+            "route": "admin-categories",
+            "key": "apps.pos.admin-categories",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-customers",
+            "key": "apps.pos.admin-customers",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-dashboard",
+            "key": "apps.pos.admin-dashboard",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-inventory",
+            "key": "apps.pos.admin-inventory",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-products",
+            "key": "apps.pos.admin-products",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-registers",
+            "key": "apps.pos.admin-registers",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-reports",
+            "key": "apps.pos.admin-reports",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-sales",
+            "key": "apps.pos.admin-sales",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-settings",
+            "key": "apps.pos.admin-settings",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-shifts",
+            "key": "apps.pos.admin-shifts",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-suppliers",
+            "key": "apps.pos.admin-suppliers",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "admin-tellers",
+            "key": "apps.pos.admin-tellers",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "pos-catalog",
+            "key": "apps.pos.pos-catalog",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "pos-payment",
+            "key": "apps.pos.pos-payment",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "pos-receipt",
+            "key": "apps.pos.pos-receipt",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "pos-sale",
+            "key": "apps.pos.pos-sale",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "pos-shift",
+            "key": "apps.pos.pos-shift",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "refunds",
+            "key": "apps.pos.refunds",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          }
+        ]
       }
     },
     {
       "id": "booking",
       "name": "Cloudgate Booking",
       "category": "Appointments",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "description": "A booking site with service discovery, appointments, staff, resources, availability, payments and customer accounts, built on the shared Cloudgate React back office.",
       "folder": "booking",
       "framework": "React",
@@ -258,7 +640,7 @@
         "Self-service rescheduling, cancellation, booking access links and calendar downloads",
         "Back office calendar, clients, staff hours, resources, waitlist, promotions and reports",
         "Email outbox and scheduled reminders; payment recovery and protected refunds",
-        "Logs page in the back office: this business’s workflow calls, timings and errors, read from Cloudgate",
+        "Logs page in the back office: this business\u2019s workflow calls, timings and errors, read from Cloudgate",
         "Website analytics in the back office: views, sessions, visitors, pages, countries, traffic sources and devices from Cloudgate Web App Insights"
       ],
       "requirements": [
@@ -323,13 +705,98 @@
         "theme_info": "#0369a1",
         "enable_public_website": "true",
         "require_public_website_login": "false"
+      },
+      "workflowAccess": {
+        "useApiProxy": true,
+        "permissions": [
+          {
+            "route": "booking",
+            "key": "apps.booking.booking",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "booking-account",
+            "key": "apps.booking.booking-account",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "booking-admin",
+            "key": "apps.booking.booking-admin",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "checkout",
+            "key": "apps.booking.checkout",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "notifications",
+            "key": "apps.booking.notifications",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "payment-status",
+            "key": "apps.booking.payment-status",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "reconcile",
+            "key": "apps.booking.reconcile",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "refund",
+            "key": "apps.booking.refund",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          }
+        ]
       }
     },
     {
       "id": "jobs",
       "name": "Cloudgate Jobs",
       "category": "Field Service",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "description": "Service requests, quotes, scheduled job visits, invoices and customer payments with a shared Cloudgate React back office.",
       "folder": "jobs",
       "framework": "React",
@@ -420,13 +887,193 @@
         "theme_custom_palette": "{\"name\":\"Jobs Evergreen\",\"colors\":{\"theme_primary\":\"#153d35\",\"theme_secondary\":\"#a7cf70\",\"theme_neutral\":\"#64748b\",\"theme_success\":\"#15803d\",\"theme_warning\":\"#a16207\",\"theme_danger\":\"#be123c\",\"theme_info\":\"#0369a1\"}}",
         "enable_public_website": "true",
         "require_public_website_login": "false"
+      },
+      "workflowAccess": {
+        "useApiProxy": true,
+        "permissions": [
+          {
+            "route": "attachments",
+            "key": "apps.jobs.attachments",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "automation",
+            "key": "apps.jobs.automation",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "catalog",
+            "key": "apps.jobs.catalog",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "checkout",
+            "key": "apps.jobs.checkout",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "documents",
+            "key": "apps.jobs.documents",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "invoices",
+            "key": "apps.jobs.invoices",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "jobs",
+            "key": "apps.jobs.jobs",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "maintenance",
+            "key": "apps.jobs.maintenance",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "notifications",
+            "key": "apps.jobs.notifications",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "payment-status",
+            "key": "apps.jobs.payment-status",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "quotes",
+            "key": "apps.jobs.quotes",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "reconcile",
+            "key": "apps.jobs.reconcile",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "refund",
+            "key": "apps.jobs.refund",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "refund-reconcile",
+            "key": "apps.jobs.refund-reconcile",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "requests",
+            "key": "apps.jobs.requests",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "settings",
+            "key": "apps.jobs.settings",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "workspace",
+            "key": "apps.jobs.workspace",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          }
+        ]
       }
     },
     {
       "id": "courses",
       "name": "Cloudgate Academy",
       "category": "Education",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "description": "A learning academy with courses, enrolments, assessments, certificates and instructor tools, built on the shared Cloudgate React back office.",
       "folder": "courses",
       "framework": "React",
@@ -508,13 +1155,151 @@
         "theme_custom_palette": "{\"name\":\"Academy Midnight\",\"colors\":{\"theme_primary\":\"#acb8ff\",\"theme_secondary\":\"#d4f58a\",\"theme_neutral\":\"#71778f\",\"theme_success\":\"#438573\",\"theme_warning\":\"#aa7c40\",\"theme_danger\":\"#b9526b\",\"theme_info\":\"#6383b8\"}}",
         "enable_public_website": "true",
         "require_public_website_login": "false"
+      },
+      "workflowAccess": {
+        "useApiProxy": true,
+        "permissions": [
+          {
+            "route": "catalog",
+            "key": "apps.courses.catalog",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "checkout",
+            "key": "apps.courses.checkout",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "courses",
+            "key": "apps.courses.courses",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "enrollments",
+            "key": "apps.courses.enrollments",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "learning",
+            "key": "apps.courses.learning",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "notifications",
+            "key": "apps.courses.notifications",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "payment-status",
+            "key": "apps.courses.payment-status",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "reconcile",
+            "key": "apps.courses.reconcile",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "refund",
+            "key": "apps.courses.refund",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "refund-reconcile",
+            "key": "apps.courses.refund-reconcile",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "sessions",
+            "key": "apps.courses.sessions",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "settings",
+            "key": "apps.courses.settings",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "workspace",
+            "key": "apps.courses.workspace",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          }
+        ]
       }
     },
     {
       "id": "events",
       "name": "Cloudgate Events",
       "category": "Events & Ticketing",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "description": "Event discovery, ticket sales, QR admission and an organiser workspace built on the shared Cloudgate React back office.",
       "folder": "events",
       "framework": "React",
@@ -594,6 +1379,153 @@
         "theme_custom_palette": "{\"name\":\"Events Nocturne\",\"colors\":{\"theme_primary\":\"#d6be91\",\"theme_secondary\":\"#9eab90\",\"theme_neutral\":\"#7c8177\",\"theme_success\":\"#438573\",\"theme_warning\":\"#aa7c40\",\"theme_danger\":\"#b9526b\",\"theme_info\":\"#6383b8\"}}",
         "enable_public_website": "true",
         "require_public_website_login": "false"
+      },
+      "workflowAccess": {
+        "useApiProxy": true,
+        "permissions": [
+          {
+            "route": "catalog",
+            "key": "apps.events.catalog",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": true,
+            "scheduled": false
+          },
+          {
+            "route": "checkin",
+            "key": "apps.events.checkin",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "checkout",
+            "key": "apps.events.checkout",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "events",
+            "key": "apps.events.events",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "notifications",
+            "key": "apps.events.notifications",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "orders",
+            "key": "apps.events.orders",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "payment-status",
+            "key": "apps.events.payment-status",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "reconcile",
+            "key": "apps.events.reconcile",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "refund",
+            "key": "apps.events.refund",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "refund-reconcile",
+            "key": "apps.events.refund-reconcile",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": true
+          },
+          {
+            "route": "settings",
+            "key": "apps.events.settings",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "staff",
+            "key": "apps.events.staff",
+            "roles": [
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "waitlist",
+            "key": "apps.events.waitlist",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          },
+          {
+            "route": "workspace",
+            "key": "apps.events.workspace",
+            "roles": [
+              "User",
+              "Contributor",
+              "Admin"
+            ],
+            "public": false,
+            "scheduled": false
+          }
+        ]
       }
     }
   ]

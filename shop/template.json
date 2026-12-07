@@ -2,7 +2,7 @@
   "id": "shop",
   "name": "Cloudgate Shop",
   "category": "Commerce",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Online storefront, variants, stock, hosted Wallet checkout, order tracking and commerce management with a shared Cloudgate React SDK back office.",
   "folder": "shop",
   "framework": "React",
@@ -105,5 +105,208 @@
     "theme_custom_palette": "{\"name\":\"Shop Classic\",\"colors\":{\"theme_primary\":\"#18181b\",\"theme_secondary\":\"#4f46e5\",\"theme_neutral\":\"#71717a\",\"theme_success\":\"#15803d\",\"theme_warning\":\"#a16207\",\"theme_danger\":\"#be123c\",\"theme_info\":\"#0369a1\"}}",
     "enable_public_website": "true",
     "require_public_website_login": "false"
+  },
+  "workflowAccess": {
+    "useApiProxy": true,
+    "permissions": [
+      {
+        "route": "account",
+        "key": "apps.shop.account",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-categories",
+        "key": "apps.shop.admin-categories",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-customers",
+        "key": "apps.shop.admin-customers",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-dashboard",
+        "key": "apps.shop.admin-dashboard",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-inventory",
+        "key": "apps.shop.admin-inventory",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-messages",
+        "key": "apps.shop.admin-messages",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-orders",
+        "key": "apps.shop.admin-orders",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-pages",
+        "key": "apps.shop.admin-pages",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-products",
+        "key": "apps.shop.admin-products",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-settings",
+        "key": "apps.shop.admin-settings",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "cart",
+        "key": "apps.shop.cart",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "catalog",
+        "key": "apps.shop.catalog",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "checkout",
+        "key": "apps.shop.checkout",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "contact",
+        "key": "apps.shop.contact",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "newsletter",
+        "key": "apps.shop.newsletter",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "pages",
+        "key": "apps.shop.pages",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "payment-reconcile",
+        "key": "apps.shop.payment-reconcile",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "payment-status",
+        "key": "apps.shop.payment-status",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "payments",
+        "key": "apps.shop.payments",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "refunds",
+        "key": "apps.shop.refunds",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      }
+    ]
   }
 }

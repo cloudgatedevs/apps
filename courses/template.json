@@ -2,7 +2,7 @@
   "id": "courses",
   "name": "Cloudgate Academy",
   "category": "Education",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "A learning academy with courses, enrolments, assessments, certificates and instructor tools, built on the shared Cloudgate React back office.",
   "folder": "courses",
   "framework": "React",
@@ -84,5 +84,143 @@
     "theme_custom_palette": "{\"name\":\"Academy Midnight\",\"colors\":{\"theme_primary\":\"#acb8ff\",\"theme_secondary\":\"#d4f58a\",\"theme_neutral\":\"#71778f\",\"theme_success\":\"#438573\",\"theme_warning\":\"#aa7c40\",\"theme_danger\":\"#b9526b\",\"theme_info\":\"#6383b8\"}}",
     "enable_public_website": "true",
     "require_public_website_login": "false"
+  },
+  "workflowAccess": {
+    "useApiProxy": true,
+    "permissions": [
+      {
+        "route": "catalog",
+        "key": "apps.courses.catalog",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "checkout",
+        "key": "apps.courses.checkout",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "courses",
+        "key": "apps.courses.courses",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "enrollments",
+        "key": "apps.courses.enrollments",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "learning",
+        "key": "apps.courses.learning",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "notifications",
+        "key": "apps.courses.notifications",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "payment-status",
+        "key": "apps.courses.payment-status",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "reconcile",
+        "key": "apps.courses.reconcile",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "refund",
+        "key": "apps.courses.refund",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "refund-reconcile",
+        "key": "apps.courses.refund-reconcile",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "sessions",
+        "key": "apps.courses.sessions",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "settings",
+        "key": "apps.courses.settings",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "workspace",
+        "key": "apps.courses.workspace",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      }
+    ]
   }
 }

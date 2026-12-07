@@ -2,7 +2,7 @@
   "id": "pos",
   "name": "Cloudgate POS",
   "category": "Commerce",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Barcode point of sale with cash and Wallet payments, shifts, inventory, returns and a Cloudgate React SDK back office.",
   "folder": "pos",
   "framework": "React",
@@ -107,5 +107,184 @@
     "theme_custom_palette": "{\"name\":\"POS Slate\",\"colors\":{\"theme_primary\":\"#0f172a\",\"theme_secondary\":\"#2563eb\",\"theme_neutral\":\"#64748b\",\"theme_success\":\"#15803d\",\"theme_warning\":\"#a16207\",\"theme_danger\":\"#be123c\",\"theme_info\":\"#0369a1\"}}",
     "enable_public_website": "true",
     "require_public_website_login": "true"
+  },
+  "workflowAccess": {
+    "useApiProxy": true,
+    "permissions": [
+      {
+        "route": "admin-categories",
+        "key": "apps.pos.admin-categories",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-customers",
+        "key": "apps.pos.admin-customers",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-dashboard",
+        "key": "apps.pos.admin-dashboard",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-inventory",
+        "key": "apps.pos.admin-inventory",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-products",
+        "key": "apps.pos.admin-products",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-registers",
+        "key": "apps.pos.admin-registers",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-reports",
+        "key": "apps.pos.admin-reports",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-sales",
+        "key": "apps.pos.admin-sales",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-settings",
+        "key": "apps.pos.admin-settings",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-shifts",
+        "key": "apps.pos.admin-shifts",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-suppliers",
+        "key": "apps.pos.admin-suppliers",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "admin-tellers",
+        "key": "apps.pos.admin-tellers",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "pos-catalog",
+        "key": "apps.pos.pos-catalog",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "pos-payment",
+        "key": "apps.pos.pos-payment",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "pos-receipt",
+        "key": "apps.pos.pos-receipt",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "pos-sale",
+        "key": "apps.pos.pos-sale",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "pos-shift",
+        "key": "apps.pos.pos-shift",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "refunds",
+        "key": "apps.pos.refunds",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      }
+    ]
   }
 }

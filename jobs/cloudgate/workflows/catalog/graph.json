@@ -90,7 +90,7 @@
       "IdpOuputType": 2,
       "IdpAuthorizeAllowAnonymous": true,
       "IdpAuthorizeRole": null,
-      "IdpAuthorizePermission": null,
+      "IdpAuthorizePermission": "apps.jobs.catalog",
       "IdpUsersSkip": null,
       "IdpUsersTake": null,
       "IdpUsersFilter": null,

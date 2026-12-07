@@ -5,8 +5,7 @@ const routes={catalog:'catalog',workspace:'workspace',reserve:'orders','order-ca
 export async function call(op,data={},admin=false,route){
  route=route||routes[op]||'events';if(!preview){
   if(!workflow)throw new Error('Configure the Events workflow gateway before connecting.');
-  try{return await workflow.post('/'+route,{...data,op});}
-  catch(error){if(error.status===401&&cloudgate.auth.enabled&&await cloudgate.auth.refresh())return workflow.post('/'+route,{...data,op});throw error;}
+  return workflow.post('/'+route,{...data,op});
  }
  const r=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json','X-Events-Preview':'1','X-Preview-Role':previewRole()},body:JSON.stringify({...data,op})});const value=await r.json();if(!r.ok||value.error)throw new Error(value.error||'Request failed.');return value;
 }

@@ -1,7 +1,7 @@
 {
   "name": "cloudgate-booking",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,7 +17,7 @@
     "dev:preview": "vite --mode preview"
   },
   "dependencies": {
-    "@cloudgatedevs/cloudgate-client-react": "0.1.20",
+    "@cloudgatedevs/cloudgate-client-react": "^0.3.0",
     "@radix-ui/react-dialog": "^1.1.23",
     "lucide-react": "^1.41.0",
     "react": "^18.3.1",

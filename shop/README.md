@@ -35,7 +35,7 @@ after changing dependencies or Tailwind configuration.
 
 Copy `.env.example` to `.env` for manual setup and replace its placeholders. The App Store fills these values during installation. In particular, `VITE_CLOUDGATE_WEB_APP_ID` must be the Shop website ID, not the tenant or workflow controller ID. It scopes native appearance, website settings, media and developer tools. Restart Vite after changing environment values.
 
-`VITE_CLOUDGATE_API_URL`, `VITE_CLOUDGATE_API_ENV` (`sbx` or `prod`) and `VITE_CLOUDGATE_API_PROJECT` compose the workflow base URL. The controller defaults to `shop`. The build mode controls Vite optimisation; the injected API environment selects sandbox or production services. `VITE_IDP_BASE_URL`, `VITE_IDP_API_URL` and `VITE_IDP_TENANCY_NAME` configure hosted login and native APIs. HMAC request signing remains available through `VITE_API_KEY` and `VITE_API_SECRET`.
+`VITE_CLOUDGATE_API_URL`, `VITE_CLOUDGATE_API_ENV` (`sbx` or `prod`) and `VITE_CLOUDGATE_API_PROJECT` compose the workflow base URL. The controller defaults to `shop`. The build mode controls Vite optimisation; the injected API environment selects sandbox or production services. `VITE_IDP_BASE_URL`, `VITE_IDP_API_URL` and `VITE_IDP_TENANCY_NAME` configure hosted login and native APIs. Private actions use the app API proxy with server-held credentials.
 
 Both builds emit `dist/`. Static hosting needs a single SPA fallback to `/index.html`, including `/admin/*`, `/pages/*` and `/checkout/return`. There is no separate `admin.html`. Vite allows Cloudgate preview hosts under `.api.cloudgate.dev`.
 
@@ -72,3 +72,7 @@ Authenticated live Cloudgate checks still require a configured Shop web app ID a
 - `src/shared/`: domain API wrappers, role checks and commerce UI components.
 - `src/sdk.css`: app-scoped mappings to SDK theme tokens.
 - `cloudgate/`, `.template/`: existing workflow sources and rollout assets.
+
+## Workflow access in 3.1
+
+Private actions use the Cloudgate API proxy. Public actions remain unsigned. Every packaged workflow starts with an IdP permission gate. Configure the web app ID and enable its API proxy; do not put signing credentials in browser environment files. See [permissions, local setup and upgrade order](../WORKFLOW-ACCESS.md).

@@ -41,7 +41,7 @@ async function pageFor(role) {
   page.on('pageerror', error => errors.push(error.message)); return page;
 }
 async function start(connected = false) {
-  const env = { VITE_CLOUDGATE_API_URL: 'https://gateway.example.invalid', VITE_CLOUDGATE_API_PROJECT: 'events', VITE_CLOUDGATE_API_ENV: 'sbx', VITE_API_KEY: '', VITE_API_SECRET: '', VITE_IDP_BASE_URL: 'https://hub.example.invalid', VITE_IDP_API_URL: 'https://api.example.invalid', VITE_IDP_TENANCY_NAME: 'events', VITE_CLOUDGATE_WEB_APP_ID: appId };
+  const env = { VITE_CLOUDGATE_API_URL: 'https://gateway.example.invalid', VITE_CLOUDGATE_API_PROJECT: 'events', VITE_CLOUDGATE_API_ENV: 'sbx', VITE_IDP_BASE_URL: 'https://hub.example.invalid', VITE_IDP_API_URL: 'https://api.example.invalid', VITE_IDP_TENANCY_NAME: 'events', VITE_CLOUDGATE_WEB_APP_ID: appId };
   server = await createServer({ root, configFile: false, envDir: false, mode: connected ? 'development' : 'preview', plugins: [react()], logLevel: 'warn',
     define: Object.fromEntries(Object.entries(env).map(([key, value]) => ['import.meta.env.' + key, JSON.stringify(value)])),
     server: { host: '127.0.0.1', port: 3492, strictPort: true, proxy: { '/api': apiOrigin } } });
@@ -202,7 +202,10 @@ try {
   await connected.route('https://gateway.example.invalid/**', async route => {
     const request = route.request(), data = request.postDataJSON();
     calls.push(data.op);
-    assert.match(new URL(request.url()).pathname, /^\/sbx\/events\//);
+    const endpoint = new URL(request.url()).pathname.split('/').at(-1);
+    assert.equal(new URL(request.url()).pathname, (endpoint === 'catalog' ? '' : '/api/app-proxy/events/' + appId) + '/sbx/events/' + endpoint);
+    assert.equal(request.headers()['x-api-key'], undefined);
+    assert.equal(request.headers()['x-authentication-signature'], undefined);
     if (request.headers().authorization) assert.equal(request.headers().authorization, 'Bearer ' + activeToken);
     if (data.op === 'workspace') {
       assert.equal(request.headers().authorization, 'Bearer ' + activeToken);
@@ -214,6 +217,12 @@ try {
     const pathname = new URL(route.request().url()).pathname;
     calls.push(pathname);
     const reply = json => route.fulfill({ json });
+    if (pathname.endsWith('/Logout')) {
+      assert.equal(route.request().postDataJSON().refreshToken, 'isolated-refresh');
+      assert.equal(route.request().headers().authorization, undefined);
+      return reply({ loggedOut: true });
+    }
+    if (pathname.endsWith('/developer-workspace/workflows')) return reply({ appId: 'events', environment: 'sbx', projectPath: 'events', status: 'ready', revision: 'a'.repeat(64), canApply: false, workflows: [] });
     if (pathname.endsWith('/website')) return reply({ values, revision: appId, allowSelfRegistration: false });
     if (pathname.endsWith('/Refresh')) {
       assert.equal(route.request().postDataJSON().refreshToken, 'isolated-refresh');

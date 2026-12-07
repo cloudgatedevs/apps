@@ -45,9 +45,8 @@ Run `npm install`, configure `.env` from `.env.example`, then `npm run dev` (por
 | `VITE_IDP_API_URL` | Identity and native platform API origin |
 | `VITE_IDP_TENANCY_NAME` | Tenant name |
 | `VITE_CLOUDGATE_WEB_APP_ID` | This environment's web app GUID; rollout replaces `{{webAppId}}` |
-| `VITE_API_KEY`, `VITE_API_SECRET` | Existing workflow gateway signing configuration, when required |
 
-Gateway signing values are browser-visible and do not replace IdP authorization. Keep Wallet-provider and SMTP secrets on the server. Public deployments also resolve their app identity from `cg-analytics.json`. For local development, supply the Courses app ID explicitly. SDK sign-in returns to the current back-office page or the learner portal.
+Gateway signing credentials stay on the server; private actions require the app API proxy and IdP permissions. Keep Wallet-provider and SMTP secrets on the server. Public deployments also resolve their app identity from `cg-analytics.json`. For local development, supply the Courses app ID explicitly. SDK sign-in returns to the current back-office page or the learner portal.
 
 Native appearance settings control the app name, logo, icon and theme across the public site and back office. Academy settings retain the business name, contact details, certificate issuer, homepage content, currency, timezone and optional payment-return URL. Existing workflow-local branding is not imported. Configure branding through the SDK after updating an older installation.
 
@@ -82,3 +81,7 @@ Run `npm run dev:api` and `npm run dev:preview` in separate terminals, then open
 | `npm run build` | Production release bundle |
 
 Browser tests start their own loopback API and Vite server on ports 3393/3392, use a temporary database, and remove it on exit. Install Playwright Chromium with `npx playwright install chromium` if it is unavailable. Mocked native API checks are separate from live administrator verification; simulated payments do not validate a real Wallet transaction.
+
+## Workflow access in 3.1
+
+Private actions use the Cloudgate API proxy. Public actions remain unsigned. Every packaged workflow starts with an IdP permission gate. Configure the web app ID and enable its API proxy; do not put signing credentials in browser environment files. See [permissions, local setup and upgrade order](../WORKFLOW-ACCESS.md).

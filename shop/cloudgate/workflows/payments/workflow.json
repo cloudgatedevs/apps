@@ -4,9 +4,17 @@
   "method": "POST",
   "allowAnonymous": true,
   "enableLogging": true,
-  "description": "Storefront payment readiness: 'status' asks the Wallet Payment node whether the tenant wallet can take card payments in this environment, so the shop can say 'not accepting payments yet' before a customer reaches the hosted checkout. Gateway-anonymous, no IdP node (WalletStatus → Shape); exposes only the ready flag, provider and a generic reason.",
-  "entry": "WalletStatus",
+  "description": "Storefront payment readiness: 'status' asks the Wallet Payment node whether the tenant wallet can take card payments in this environment, so the shop can say 'not accepting payments yet' before a customer reaches the hosted checkout. Public action with an anonymous-capable IdP entry; signed-in callers must have its app permission.",
+  "entry": "IdpAuth",
   "nodes": [
+    {
+      "name": "IdpAuth",
+      "type": "idp",
+      "output": "userInfo",
+      "next": "WalletStatus",
+      "permission": "apps.shop.payments",
+      "allowAnonymous": true
+    },
     {
       "name": "WalletStatus",
       "type": "walletpayment",

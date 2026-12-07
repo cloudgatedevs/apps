@@ -32,7 +32,6 @@ Configure the values documented in `.env.example`:
 - `VITE_IDP_BASE_URL`, `VITE_IDP_API_URL`, `VITE_IDP_TENANCY_NAME`: Cloudgate identity and native platform services.
 - `VITE_CLOUDGATE_WEB_APP_ID`: rollout fills `{{webAppId}}` with this environment's app GUID. Use your local Booking app ID for connected development. Published sites also discover this from `cg-analytics.json`.
 - `VITE_IDP_RETURN_URL`: optional configured origin for the customer callback; back-office sign-in returns to the requested admin page.
-- `VITE_API_KEY`, `VITE_API_SECRET`: existing App Store workflow gateway signing configuration, when required. These are browser-visible and do not replace IdP authorization. Never put payment-provider or SMTP secrets in Vite variables.
 
 App name, logo, icon, theme and browser metadata come from the SDK appearance settings. The business name, contact details, About text, homepage content and booking policy remain in Booking settings. Existing app-local branding values are not migrated to Cloudgate appearance; configure appearance through the SDK. The version 3.0 workflow and database rewrite requires a fresh installation.
 
@@ -98,3 +97,7 @@ Sandbox and production use separate managed SQL Server databases; sandbox receiv
 Native scripts use ordinary data-bound workflow selectors and the Python standard library. Database nodes execute T-SQL; Wallet nodes handle payments. No CLR or bridge is required.
 
 This is a single-location booking app. Staff self-service permissions, recurring memberships, multi-location operations, calendar synchronization, payroll and SMS/WhatsApp delivery are not implemented. Waitlist follow-up is manual. The engine reads a full studio snapshot per action; larger deployments should add bounded queries. Email delivery is at least once, and uncertain provider refunds require reconciliation in Cloudgate Wallet.
+
+## Workflow access in 3.1
+
+Private actions use the Cloudgate API proxy. Public actions remain unsigned. Every packaged workflow starts with an IdP permission gate. Configure the web app ID and enable its API proxy; do not put signing credentials in browser environment files. See [permissions, local setup and upgrade order](../WORKFLOW-ACCESS.md).

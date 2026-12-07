@@ -13,7 +13,8 @@
       "output": "userInfo",
       "allowAnonymous": false,
       "next": "ReadPlan",
-      "role": "Admin"
+      "role": "Admin",
+      "permission": "apps.shop.refunds"
     },
     {
       "name": "ReadPlan",

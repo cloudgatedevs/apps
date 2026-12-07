@@ -44,9 +44,8 @@ Run `npm install`, configure `.env` from `.env.example`, then `npm run dev` (por
 | `VITE_IDP_API_URL` | Identity and native platform API origin |
 | `VITE_IDP_TENANCY_NAME` | Tenant name |
 | `VITE_CLOUDGATE_WEB_APP_ID` | This environment's Events web app GUID; rollout replaces `{{webAppId}}` |
-| `VITE_API_KEY`, `VITE_API_SECRET` | Existing workflow gateway signing configuration, when required |
 
-Gateway signing values are browser-visible and do not replace IdP authorization. Keep Wallet-provider and SMTP secrets on the server. Published sites also resolve their identity from `cg-analytics.json`. Local connected development needs an explicit Events app ID. SDK sign-in returns to the requested back-office page or attendee account.
+Gateway signing credentials stay on the server; private actions require the app API proxy and IdP permissions. Keep Wallet-provider and SMTP secrets on the server. Published sites also resolve their identity from `cg-analytics.json`. Local connected development needs an explicit Events app ID. SDK sign-in returns to the requested back-office page or attendee account.
 
 ## Appearance and website content
 
@@ -87,3 +86,7 @@ Run `npm run dev:api` and `npm run dev:preview` in separate terminals, then open
 | `npm run build` | Production release bundle |
 
 Browser tests use a temporary database and their own API/Vite ports 3493/3492, then clean up. Install Chromium with `npx playwright install chromium` if needed. Native API integration checks use mocks; simulated payments and ticket-code entry do not validate real Wallet settlement, email delivery or physical camera hardware. Verify those in hosted sandbox before launch.
+
+## Workflow access in 3.1
+
+Private actions use the Cloudgate API proxy. Public actions remain unsigned. Every packaged workflow starts with an IdP permission gate. Configure the web app ID and enable its API proxy; do not put signing credentials in browser environment files. See [permissions, local setup and upgrade order](../WORKFLOW-ACCESS.md).

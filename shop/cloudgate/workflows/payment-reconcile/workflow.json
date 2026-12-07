@@ -2,7 +2,7 @@
   "name": "Payment Reconcile",
   "route": "payment-reconcile",
   "method": "POST",
-  "allowAnonymous": true,
+  "allowAnonymous": false,
   "enableLogging": true,
   "schedule": {
     "cron": "FiveMinutes",
@@ -10,8 +10,16 @@
     "production": false
   },
   "description": "Scheduled safety net. Cancels orders that never reached the payment page (30 min) or whose session expired (24 h), releasing reserved stock; then re-reads one pending wallet payment (oldest check first) so orders paid by customers who never returned still get finalised. Idempotent; safe to call manually.",
-  "entry": "Plan",
+  "entry": "IdpAuth",
   "nodes": [
+    {
+      "name": "IdpAuth",
+      "type": "idp",
+      "output": "userInfo",
+      "next": "Plan",
+      "permission": "apps.shop.payment-reconcile",
+      "allowAnonymous": false
+    },
     {
       "name": "Plan",
       "type": "function",

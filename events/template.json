@@ -2,7 +2,7 @@
   "id": "events",
   "name": "Cloudgate Events",
   "category": "Events & Ticketing",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Event discovery, ticket sales, QR admission and an organiser workspace built on the shared Cloudgate React back office.",
   "folder": "events",
   "framework": "React",
@@ -82,5 +82,152 @@
     "theme_custom_palette": "{\"name\":\"Events Nocturne\",\"colors\":{\"theme_primary\":\"#d6be91\",\"theme_secondary\":\"#9eab90\",\"theme_neutral\":\"#7c8177\",\"theme_success\":\"#438573\",\"theme_warning\":\"#aa7c40\",\"theme_danger\":\"#b9526b\",\"theme_info\":\"#6383b8\"}}",
     "enable_public_website": "true",
     "require_public_website_login": "false"
+  },
+  "workflowAccess": {
+    "useApiProxy": true,
+    "permissions": [
+      {
+        "route": "catalog",
+        "key": "apps.events.catalog",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "checkin",
+        "key": "apps.events.checkin",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "checkout",
+        "key": "apps.events.checkout",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "events",
+        "key": "apps.events.events",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "notifications",
+        "key": "apps.events.notifications",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "orders",
+        "key": "apps.events.orders",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "payment-status",
+        "key": "apps.events.payment-status",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "reconcile",
+        "key": "apps.events.reconcile",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "refund",
+        "key": "apps.events.refund",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "refund-reconcile",
+        "key": "apps.events.refund-reconcile",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "settings",
+        "key": "apps.events.settings",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "staff",
+        "key": "apps.events.staff",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "waitlist",
+        "key": "apps.events.waitlist",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "workspace",
+        "key": "apps.events.workspace",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      }
+    ]
   }
 }

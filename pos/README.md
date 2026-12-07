@@ -98,3 +98,7 @@ tests/                            SDK integration, rollout and media guard check
 Barcode scanning uses ZXing for cameras and a keyboard-wedge hook for USB/Bluetooth scanners. Camera access requires HTTPS or localhost. Product forms, goods received and stock take retain barcode capture, CSV import and label printing.
 
 Receipt email uses standard Python SMTP and encrypted controller selectors. Refunds use the existing durable `refunds` action with stable request keys and confirmed-status accounting; see `cloudgate/REFUNDS.md` for the contract. Version 3.0 includes rewritten workflow packages and SQL Server schemas.
+
+## Workflow access in 3.1
+
+Private actions use the Cloudgate API proxy. Public actions remain unsigned. Every packaged workflow starts with an IdP permission gate. Configure the web app ID and enable its API proxy; do not put signing credentials in browser environment files. See [permissions, local setup and upgrade order](../WORKFLOW-ACCESS.md).

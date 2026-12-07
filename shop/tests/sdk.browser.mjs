@@ -37,7 +37,7 @@ try {
     try { await api('catalog', { op: 'settings' }); break; }
     catch { if (attempt >= 80 || python.exitCode != null) throw new Error(pythonOutput || 'Fixture failed to start'); await delay(100); }
   }
-  const env = { VITE_CLOUDGATE_API_URL: 'https://gateway.example.invalid', VITE_CLOUDGATE_API_PROJECT: 'shop', VITE_CLOUDGATE_API_ENV: 'sbx', VITE_API_KEY: '', VITE_API_SECRET: '', VITE_IDP_BASE_URL: 'https://hub.example.invalid', VITE_IDP_API_URL: 'https://api.example.invalid', VITE_IDP_TENANCY_NAME: 'shop', VITE_CLOUDGATE_WEB_APP_ID: appId, VITE_CLOUDGATE_WS_USER: 'test', VITE_CLOUDGATE_WS_PASSWORD: 'test' };
+  const env = { VITE_CLOUDGATE_API_URL: 'https://gateway.example.invalid', VITE_CLOUDGATE_API_PROJECT: 'shop', VITE_CLOUDGATE_API_ENV: 'sbx', VITE_IDP_BASE_URL: 'https://hub.example.invalid', VITE_IDP_API_URL: 'https://api.example.invalid', VITE_IDP_TENANCY_NAME: 'shop', VITE_CLOUDGATE_WEB_APP_ID: appId, VITE_CLOUDGATE_WS_USER: 'test', VITE_CLOUDGATE_WS_PASSWORD: 'test' };
   server = await createServer({ root, configFile: false, envDir: false, plugins: [react()], logLevel: 'warn',
     resolve: { alias: { '@': path.join(root, 'src') } },
     define: Object.fromEntries(Object.entries(env).map(([key, value]) => ['import.meta.env.' + key, JSON.stringify(value)])),
@@ -56,7 +56,10 @@ try {
   await context.route('https://gateway.example.invalid/**', async route => {
     const request = route.request(), data = request.postDataJSON();
     const endpoint = new URL(request.url()).pathname.split('/').pop();
-    assert.match(new URL(request.url()).pathname, /^\/sbx\/shop\//);
+    const isPublic = metadata.workflowAccess.permissions.some(p => p.route === endpoint && p.public);
+    assert.equal(new URL(request.url()).pathname, (isPublic ? '' : '/api/app-proxy/shop/' + appId) + '/sbx/shop/' + endpoint);
+    assert.equal(request.headers()['x-api-key'], undefined);
+    assert.equal(request.headers()['x-authentication-signature'], undefined);
     calls.push({ endpoint, ...data });
     assert.equal(request.headers().authorization, role ? 'Bearer ' + activeToken : undefined);
     if (role && failOnce) { failOnce = false; return route.fulfill({ status: 401, json: { message: 'Session expired' } }); }
@@ -66,6 +69,12 @@ try {
   await context.route('https://api.example.invalid/**', async route => {
     const request = route.request(), url = new URL(request.url()), pathname = url.pathname;
     const reply = json => route.fulfill({ json });
+    if (pathname.endsWith('/Logout')) {
+      assert.equal(route.request().postDataJSON().refreshToken, 'isolated-refresh');
+      assert.equal(route.request().headers().authorization, undefined);
+      return reply({ loggedOut: true });
+    }
+    if (pathname.endsWith('/developer-workspace/workflows')) return reply({ appId: 'shop', environment: 'sbx', projectPath: 'shop', status: 'ready', revision: 'a'.repeat(64), canApply: false, workflows: [] });
     if (pathname.endsWith('/website')) return reply({ values, revision: appId, allowSelfRegistration: false });
     if (pathname.endsWith('/Refresh')) {
       assert.equal(request.postDataJSON().refreshToken, 'isolated-refresh'); refreshes++; activeToken = refreshedToken;

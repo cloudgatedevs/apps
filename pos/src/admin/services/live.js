@@ -19,7 +19,7 @@ const baseUrl = String(import.meta.env.VITE_CLOUDGATE_API_URL ?? '').trim();
 export const liveEnabled = Boolean(baseUrl && user && password);
 
 const sockets = liveEnabled
-  ? createCloudgateWebSockets({ baseUrl, environment: apiEnv, username: user, password })
+  ? createCloudgateWebSockets({ baseUrl, environment: apiEnv, authentication: 'basic', username: user, password })
   : null;
 
 const handlers = new Set();

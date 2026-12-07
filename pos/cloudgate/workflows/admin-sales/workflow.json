@@ -13,7 +13,8 @@
       "output": "userInfo",
       "allowAnonymous": false,
       "next": "Plan",
-      "role": "Admin"
+      "role": "Admin",
+      "permission": "apps.pos.admin-sales"
     },
     {
       "name": "Plan",

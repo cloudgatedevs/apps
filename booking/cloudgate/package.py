@@ -39,14 +39,19 @@ def function(code,engine=False): return bind_inputs(INPUT_HELPERS+'\n'+(ENGINE+'
 PAYMENT_RETURN=(ROOT/'payment_return.py').read_text(encoding='utf8')
 def payment_function(code,engine=False):return function(PAYMENT_RETURN+'\n'+code,engine)
 
+ACCESS={p['route']:p for p in json.loads((APP/'template.json').read_text(encoding='utf8'))['workflowAccess']['permissions']}
+
 graphs=[]
 def graph(route,steps,anonymous=True,schedule=False):
+    access=ACCESS[route]
+    anonymous=access['public']
+    if steps[0][1]!='idp':steps=[('IdpAuth','idp',None)]+steps
     eid=str(uuid.uuid5(uuid.NAMESPACE_URL,'cloudgate-booking/'+route));nodes=[];names={}
     for i,step in enumerate(steps):
         name,kind,code=step[:3];options=step[3] if len(step)>3 else {}
         n=copy.deepcopy(prototype['Nodes'][0]);n.update(Id=str(uuid.uuid5(uuid.UUID(eid),name)),Name=name,EndpointId=eid,NodeId=None,PositiveNodeId=None,NegativeNodeId=None,ThreadEntryNodeId=None,NodeType=MARKETS[kind][0],NodeMarketId=MARKETS[kind][1],MainScript=code,X=200+i*320,Y=0,Width=260,Height=220)
         if kind=='database':n.update(FileId=FILE,FileProdId=PROD_FILE)
-        if kind=='idp':n.update(MainScript=None,IdpOuputType=2,IdpAuthorizeAllowAnonymous=anonymous)
+        if kind=='idp':n.update(MainScript=None,IdpOuputType=2,IdpAuthorizeAllowAnonymous=anonymous,IdpAuthorizePermission=access['key'])
         if kind=='wallet':n.update(MainScript=None,**options.get('params',{}))
         nodes.append(n);names[name]=n
     for i,(step,node) in enumerate(zip(steps,nodes)):
@@ -66,10 +71,15 @@ config_path=ROOT/'deploy.config.json'
 if config_path.exists():PROD_FILE=json.loads(config_path.read_text(encoding='utf8')).get('fileProdId',FILE)
 snap=snapshot_sql()
 shape=function("rows=obj('Run',[])\nif isinstance(rows,dict): rows=[rows]\nreturn rows[0]['payload'] if rows else '{}'\n")
-graph('booking',[
- ('IdpAuth','idp',None),('Snapshot','database',snap),
- ('Plan','function',function("d=request()\nif d.get('op')=='maintenance' or str(d.get('op','')).startswith(('payment-','refund-')): raise Exception('Internal operation.')\nsql,result=plan(snapshot(),d,obj('IdpAuth',{}))\nreturn sql",True)),
- ('Run','database','${Plan}'),('Shape','function',shape)])
+public_ops=('catalog','availability','quote','hold','get','cancel','reschedule','waitlist')
+account_ops=('account','account-profile','account-link')
+for route in ('booking','booking-account','booking-admin'):
+    gate=("require(d.get('op') in "+repr(public_ops)+",'Use the private booking action.')" if route=='booking' else
+          "require(d.get('op') in "+repr(account_ops)+",'Invalid account operation.')" if route=='booking-account' else
+          "Engine(snapshot(),obj('IdpAuth',{})).admin()\nrequire(d.get('op') in "+repr(public_ops)+" or str(d.get('op','')).startswith('admin-'),'Invalid admin operation.')")
+    graph(route,[('IdpAuth','idp',None),('Snapshot','database',snap),
+     ('Plan','function',function("d=request()\n"+gate+"\nsql,result=plan(snapshot(),d,obj('IdpAuth',{}))\nreturn sql",True)),
+     ('Run','database','${Plan}'),('Shape','function',shape)])
 
 prepare=payment_function("e=Engine(snapshot(),obj('IdpAuth',{}))\nb=e.booking(request())\nrequire(b['status']=='held' and b['expires']>e.now,'Your checkout hold expired. Please book again.')\nurl=payment_return_base(e.settings.get('website_url',''),value('Header_Origin'))\nc=next(c for c in e.s['customers'] if c['Id']==b['customer_id'])\nreturn encoded(dict(b,email=c['email'],url=url))",True)
 extract=lambda key: function("return str(obj('Prepare')['"+key+"'])")

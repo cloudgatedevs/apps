@@ -2,7 +2,7 @@
   "id": "jobs",
   "name": "Cloudgate Jobs",
   "category": "Field Service",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Service requests, quotes, scheduled job visits, invoices and customer payments with a shared Cloudgate React back office.",
   "folder": "jobs",
   "framework": "React",
@@ -93,5 +93,185 @@
     "theme_custom_palette": "{\"name\":\"Jobs Evergreen\",\"colors\":{\"theme_primary\":\"#153d35\",\"theme_secondary\":\"#a7cf70\",\"theme_neutral\":\"#64748b\",\"theme_success\":\"#15803d\",\"theme_warning\":\"#a16207\",\"theme_danger\":\"#be123c\",\"theme_info\":\"#0369a1\"}}",
     "enable_public_website": "true",
     "require_public_website_login": "false"
+  },
+  "workflowAccess": {
+    "useApiProxy": true,
+    "permissions": [
+      {
+        "route": "attachments",
+        "key": "apps.jobs.attachments",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "automation",
+        "key": "apps.jobs.automation",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "catalog",
+        "key": "apps.jobs.catalog",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": true,
+        "scheduled": false
+      },
+      {
+        "route": "checkout",
+        "key": "apps.jobs.checkout",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "documents",
+        "key": "apps.jobs.documents",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "invoices",
+        "key": "apps.jobs.invoices",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "jobs",
+        "key": "apps.jobs.jobs",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "maintenance",
+        "key": "apps.jobs.maintenance",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "notifications",
+        "key": "apps.jobs.notifications",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "payment-status",
+        "key": "apps.jobs.payment-status",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "quotes",
+        "key": "apps.jobs.quotes",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "reconcile",
+        "key": "apps.jobs.reconcile",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "refund",
+        "key": "apps.jobs.refund",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "refund-reconcile",
+        "key": "apps.jobs.refund-reconcile",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": true
+      },
+      {
+        "route": "requests",
+        "key": "apps.jobs.requests",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "settings",
+        "key": "apps.jobs.settings",
+        "roles": [
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "workspace",
+        "key": "apps.jobs.workspace",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      }
+    ]
   }
 }

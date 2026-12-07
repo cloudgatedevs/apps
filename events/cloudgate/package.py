@@ -32,15 +32,20 @@ def fn(code,engine=False):return bind_inputs(INPUT_HELPERS+'\n'+(ENGINE+'\n' if 
 PAYMENT_RETURN=(ROOT/'payment_return.py').read_text(encoding='utf8')
 def payment_function(code,engine=False):return fn(PAYMENT_RETURN+'\n'+code,engine)
 
+ACCESS={p['route']:p for p in json.loads((APP/'template.json').read_text(encoding='utf8'))['workflowAccess']['permissions']}
+
 graphs=[]
 def graph(route,steps,anonymous=False,schedule=False):
+    access=ACCESS[route]
+    anonymous=access['public']
+    if steps[0][1]!='idp':steps=[('IdpAuth','idp',None)]+steps
     eid=str(uuid.uuid5(uuid.NAMESPACE_URL,'cloudgate-events/v1/'+route));nodes=[];names={}
     for i,step in enumerate(steps):
         name,kind,code=step[:3];opts=step[3] if len(step)>3 else {}
         n=copy.deepcopy(prototype['Nodes'][0]);n.update(Id=str(uuid.uuid5(uuid.UUID(eid),name)),Name=name,MainScript=code,EndpointId=eid,NodeId=None,PositiveNodeId=None,NegativeNodeId=None,ThreadEntryNodeId=None,NodeType=MARKETS[kind][0],NodeMarketId=MARKETS[kind][1],X=80+i*340,Y=80,Width=280,Height=240)
         n.update(FileId=None,FileProdId=None)
         if kind=='database':n.update(FileId=R['fileId'],FileProdId=R['fileProdId'])
-        if kind=='idp':n.update(IdpOuputType=2,IdpAuthorizeAllowAnonymous=anonymous)
+        if kind=='idp':n.update(IdpOuputType=2,IdpAuthorizeAllowAnonymous=anonymous,IdpAuthorizePermission=access['key'])
         if kind=='wallet':n.update(**opts.get('params',{}))
         nodes.append(n);names[name]=n
     for i,(step,n) in enumerate(zip(steps,nodes)):

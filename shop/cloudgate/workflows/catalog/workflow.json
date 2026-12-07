@@ -4,11 +4,33 @@
   "method": "POST",
   "allowAnonymous": true,
   "enableLogging": true,
-  "description": "Public storefront reads: bootstrap (settings + categories + nav pages, optionally the home grids, in one call), settings, categories, products (paged/filtered, optional price bounds), product detail (+related), featured, bounds. Gateway-anonymous: public data, no API key, no IdP node — nothing here is per-user, so the chain is Plan → Run → Shape.",
-  "entry": "Plan",
+  "description": "Public storefront reads: bootstrap (settings + categories + nav pages, optionally the home grids, in one call), settings, categories, products (paged/filtered, optional price bounds), product detail (+related), featured, bounds. Public action with an anonymous-capable IdP entry; signed-in callers must have its app permission.",
+  "entry": "IdpAuth",
   "nodes": [
-    { "name": "Plan", "type": "function", "script": "plan.py", "next": "Run" },
-    { "name": "Run", "type": "database", "script": "run.sql", "next": "Shape" },
-    { "name": "Shape", "type": "function", "script": "shape.py" }
+    {
+      "name": "IdpAuth",
+      "type": "idp",
+      "output": "userInfo",
+      "next": "Plan",
+      "permission": "apps.shop.catalog",
+      "allowAnonymous": true
+    },
+    {
+      "name": "Plan",
+      "type": "function",
+      "script": "plan.py",
+      "next": "Run"
+    },
+    {
+      "name": "Run",
+      "type": "database",
+      "script": "run.sql",
+      "next": "Shape"
+    },
+    {
+      "name": "Shape",
+      "type": "function",
+      "script": "shape.py"
+    }
   ]
 }

@@ -87,7 +87,7 @@
       "IdpOuputType": 2,
       "IdpAuthorizeAllowAnonymous": true,
       "IdpAuthorizeRole": null,
-      "IdpAuthorizePermission": null,
+      "IdpAuthorizePermission": "apps.booking.checkout",
       "IdpUsersSkip": null,
       "IdpUsersTake": null,
       "IdpUsersFilter": null,

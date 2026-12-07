@@ -44,9 +44,8 @@ Requires Node 22.12+; the local simulator and Python tests require Python 3.11+ 
 | `VITE_IDP_API_URL` | Identity and native platform API origin |
 | `VITE_IDP_TENANCY_NAME` | Tenant name |
 | `VITE_CLOUDGATE_WEB_APP_ID` | This environment's Jobs web app GUID; rollout replaces `{{webAppId}}` |
-| `VITE_API_KEY`, `VITE_API_SECRET` | Workflow gateway signing configuration, when required |
 
-Published apps also resolve their identity through `cg-analytics.json`; local connected development needs the Jobs app ID. The SDK returns sign-in to the requested workspace route, customer account or request form. Gateway signing values are browser-visible and do not replace IdP authorization. Wallet-provider and SMTP credentials stay on the server.
+Published apps also resolve their identity through `cg-analytics.json`; local connected development needs the Jobs app ID. The SDK returns sign-in to the requested workspace route, customer account or request form. Gateway signing credentials stay on the server; private actions require the app API proxy and IdP permissions. Wallet-provider and SMTP credentials stay on the server.
 
 ## Appearance, content and photos
 
@@ -131,3 +130,7 @@ This is a single-business, online-first V1. It does not implement route optimisa
 The current engine uses a bounded workspace snapshot with a 10,000-entity safety ceiling and a global write revision. This is a small-business baseline, not a high-volume storage design. Add record-scoped database queries, archival and pagination before large deployments. The original plan's domain-module and fully scoped-query architecture remains a follow-up; the implemented engine is centralized to keep preview/native rules identical.
 
 PDFs use the standard jsPDF font set; English/Latin examples were visually checked. Public PNG/JPEG logos are embedded when the image service permits retrieval; inaccessible external logos fall back to the business name. Full multilingual typography and advanced tax-document layouts need further work. The website supports locally bundled web fonts and configurable imagery independently.
+
+## Workflow access in 3.1
+
+Private actions use the Cloudgate API proxy. Public actions remain unsigned. Every packaged workflow starts with an IdP permission gate. Configure the web app ID and enable its API proxy; do not put signing credentials in browser environment files. See [permissions, local setup and upgrade order](../WORKFLOW-ACCESS.md).

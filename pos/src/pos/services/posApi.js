@@ -1,7 +1,7 @@
 // Till API — wrappers over the POS controller's teller actions.
 //
 // Every call is POST {gateway}/{env}/pos/pos-<area> with { op, ...params }. The actions need the
-// gateway API key (signed by the client) AND an IdP bearer token whose user has a teller role;
+// gateway API key (signed by the server-side app proxy) AND an IdP bearer token whose user has a teller role;
 // prices, tax, stock and totals are always computed server-side.
 import { api } from '@/shared/services/api';
 import { refundApi } from '@/shared/services/refunds';
