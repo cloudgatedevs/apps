@@ -226,6 +226,7 @@ try {
   await shot(page, 'shop-dark-products');
   await page.goto(origin + '/shop');
   await page.getByRole('heading', { name: 'All products', exact: true }).waitFor();
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
   assert.notEqual(await page.locator('.shop-store header').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(255, 255, 255, 0.9)');
   await shot(page, 'shop-dark-catalog');
   values = { ...values, theme_mode: 'light' };
