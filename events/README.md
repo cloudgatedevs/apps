@@ -1,9 +1,6 @@
 # Cloudgate Events
 
-Version 3.0 uses managed Microsoft SQL Server and standard Python workflows. Fresh installation is required; see [runtime, email and development setup](../SQL-SERVER-REWRITE.md).
-
-
-Events 3.0.0 uses `@cloudgatedevs/cloudgate-client-react@0.1.20`, following Booking and Academy. The SDK owns shared platform features; this project owns events and ticketing.
+Events uses `@cloudgatedevs/cloudgate-client-react` 0.3 for shared Cloudgate features and runs its workflows on managed SQL Server. Upgrading from the SQLite release requires a fresh installation. See [runtime, email and development setup](../SQL-SERVER-REWRITE.md).
 
 ## Ownership
 
@@ -33,7 +30,7 @@ Back-office entry requires `backoffice.access`; shared SDK pages also require th
 
 ## Run connected
 
-Run `npm install`, configure `.env` from `.env.example`, then `npm run dev` (port 3006).
+Use the Node.js version listed in the [local requirements](../README.md#local-requirements). Run `npm ci`, configure `.env` from `.env.example`, then run `npm run dev` on port 3006.
 
 | Setting | Purpose |
 |---|---|
@@ -57,13 +54,13 @@ Image editors use SDK storage in `events/media` and `events/branding`. The SDK M
 
 ## Rollout
 
-`template.json` and the matching `apps.json` entry declare version 3.0.0 and native `appSettings`: the complete Events Nocturne dark palette, flexible layout, public website enabled and guest access allowed. The installation supplies the chosen app name and deployment URL. Owners can change appearance, theme and website access in the SDK back office.
+`template.json` and the matching `apps.json` entry declare the native `appSettings`. Events starts with the Nocturne dark palette, a flexible layout and public website access for guests. The installation supplies the chosen app name and deployment URL. Owners can change appearance, theme and website access in the SDK back office.
 
 Sandbox and production have separate native settings and app IDs. App Store updates preserve saved owner choices, including a disabled public site or required visitor login. See the [native defaults contract](../README.md#native-sdk-defaults).
 
-Sandbox uses **`npm run build:dev`** and `.env.development`; production uses **`npm run build`** and `.env.production`. Rollout writes only the selected environment's file, with its app ID and gateway keys. Both commands produce `dist`; development builds include source maps. The role-switching simulator is excluded from both release bundles.
+Sandbox uses **`npm run build:dev`** with `.env.development`. Production uses **`npm run build`** with `.env.production`. Rollout writes the selected environment's web app ID and gateway configuration. Both commands produce `dist`. Development builds include source maps. The role-switching simulator is excluded from both release bundles.
 
-Version 3.0 rewrites all 14 workflows and their schema for fresh SQL Server installations. Use `npm run cloudgate:package` after workflow/schema changes to regenerate the installation bundle. Sample events are sandbox-only; new production databases contain settings but no event or customer records. See [deployment notes](cloudgate/DEPLOYMENT-NOTES.md).
+Use `npm run cloudgate:package` after workflow or schema changes to regenerate the installation bundle. New production databases contain settings. Sandbox databases also receive sample events. See [SQL Server installation and verification](../SQL-SERVER-REWRITE.md).
 
 ## Ticketing rules
 
@@ -71,11 +68,11 @@ Workflows own prices and capacity. Reservations hold capacity for 15 minutes bef
 
 Cancellation stops sales and voids admission without automatically refunding paid bookings. Organisers review and refund those bookings. Full refunds hold tickets while processing; admitted tickets must have admission reversed first. Reconciliation and mail workers remain server-only. Workflow email uses standard Python SMTP and encrypted controller selectors.
 
-The app supports general admission, full refunds and online check-in. Seat maps, ticket transfers, partial refunds and offline scanning are outside this sample's scope. The existing SQL Server snapshot guard rejects workspaces above 20,000 records; larger installations need indexed queries and pagination.
+The app supports general admission, full refunds and online check-in. Seat maps, ticket transfers, partial refunds and offline scanning are outside this sample's scope. The public catalogue calculates availability from reservation totals by event and tier. Private workflows support up to 20,000 non-audit entities per snapshot. See [activity pagination and snapshot limits](../SQL-SERVER-REWRITE.md#catalogue-and-workspace-queries).
 
 ## Preview and verification
 
-Run `npm run dev:api` and `npm run dev:preview` in separate terminals, then open `http://localhost:3006`. The loopback API on port 3016 uses `a dedicated SQL Server development database`, fake identities, simulated payments and no outbound email. Development adapters support SDK profile, appearance and media; other native services require a connected tenant. Preview appearance changes reset on reload.
+Install the [local SQL Server requirements](../README.md#local-requirements) and set `CLOUDGATE_LOCAL_SQLSERVER` to the ODBC connection string for a dedicated Events development database. Run `npm run dev:api` and `npm run dev:preview` in separate terminals, then open `http://localhost:3006`. The loopback API on port 3016 uses test identities, simulated payments and no outbound email. Development adapters support SDK profile, appearance and media. Other native services require a connected tenant. Preview appearance changes reset on reload.
 
 | Command | Checks |
 |---|---|

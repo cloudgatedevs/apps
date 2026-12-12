@@ -1,13 +1,11 @@
 # Cloudgate Shop workflow bundle
 
-Import payload the App Store uses to create the shop's backend on a tenant. Regenerate with
-`npm run cloudgate:package-refunds` for the 1.1.1 refund changes. This rebuilds the affected graphs and upgrade-safe schema locally without deploying.
+The App Store imports this payload to create the shop's backend on a tenant. From the Shop directory, run `npm run cloudgate:package` after changing workflow sources or schema. This regenerates the local bundle offline.
 
 | File | Purpose |
 | --- | --- |
-| `workflow-template.json` | The `shop` controller exported as a template bundle: every endpoint with its nodes and scripts, the `shop_db` (sandbox) and `shop_db_prod` (production) databases, the `shop-events` WebSocket channel (password rotated on import). |
+| `workflow-template.json` | The `shop` controller bundle with its endpoints, nodes and scripts, the sandbox and production SQL Server databases, and the `shop-events` WebSocket channel. The installer sets a new password for the channel. |
 | `schema.sql` | Tables, indexes, settings and system-page seeds. Applied to both databases. |
 | `sample-data.sql` | Demo categories, products, variants and opening stock. Applied to the sandbox database only. |
 
-The roll-out (hub → Web Apps → App Store) imports the bundle, publishes every endpoint, renders
-`.env` from `.env.example` for the chosen environment, then builds and publishes the app.
+The App Store imports and publishes the workflows, configures workflow permissions and the app API proxy, and renders `.env.development` for sandbox or `.env.production` for production before it builds and publishes the app. See [the rollout contract](../../WORKFLOW-ACCESS.md#installation-and-upgrade-order).

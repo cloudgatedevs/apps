@@ -1,9 +1,6 @@
 # Cloudgate Booking
 
-Version 3.0 uses managed Microsoft SQL Server and standard Python workflows. Fresh installation is required; see [runtime, email and development setup](../SQL-SERVER-REWRITE.md).
-
-
-Booking 3.0.0 uses `@cloudgatedevs/cloudgate-client-react@0.1.20`. This project contains the booking product; the package supplies shared Cloudgate functionality.
+Booking uses `@cloudgatedevs/cloudgate-client-react` 0.3 for shared Cloudgate features and runs its workflows on managed SQL Server. Upgrading from the SQLite release requires a fresh installation. See [runtime, email and development setup](../SQL-SERVER-REWRITE.md).
 
 ## Ownership
 
@@ -33,7 +30,7 @@ Configure the values documented in `.env.example`:
 - `VITE_CLOUDGATE_WEB_APP_ID`: rollout fills `{{webAppId}}` with this environment's app GUID. Use your local Booking app ID for connected development. Published sites also discover this from `cg-analytics.json`.
 - `VITE_IDP_RETURN_URL`: optional configured origin for the customer callback; back-office sign-in returns to the requested admin page.
 
-App name, logo, icon, theme and browser metadata come from the SDK appearance settings. The business name, contact details, About text, homepage content and booking policy remain in Booking settings. Existing app-local branding values are not migrated to Cloudgate appearance; configure appearance through the SDK. The version 3.0 workflow and database rewrite requires a fresh installation.
+App name, logo, icon, theme and browser metadata come from the SDK appearance settings. The business name, contact details, About text, homepage content and booking policy remain in Booking settings. Configure appearance through the SDK after upgrading from an installation with workflow-local branding.
 
 Image editors use the SDK file client and store files in `booking/media` or `booking/branding`. The shared Media page lists these folders. Before deletion, Booking checks a fresh snapshot of service, team and homepage references, plus SDK appearance references, and blocks removal of an image still in use. Personal profile photos use the SDK profile API. Local preview image URLs are only usable in the local simulator.
 
@@ -53,6 +50,8 @@ tenant registration, IdP return URLs, Wallet readiness and Booking business poli
 
 ## Local development
 
+Install the [local requirements](../README.md#local-requirements) and set `CLOUDGATE_LOCAL_SQLSERVER` to the ODBC connection string for a dedicated Booking development database.
+
 ```sh
 npm ci
 npm run dev:api
@@ -60,9 +59,9 @@ npm run dev:api
 npm run dev:preview
 ```
 
-Open `http://127.0.0.1:3002/` or `/admin`. The Python API runs on port 3003 with `a dedicated SQL Server development database`. Preview has a development-only administrator adapter, simulated payments and local PNG media storage. Its appearance changes are temporary. Customer login, analytics, email, real Wallet payments and other native platform features require a connected Cloudgate environment. The preview adapter is excluded from production builds.
+Open `http://127.0.0.1:3002/` or `/admin`. The Python API runs on port 3003. Preview has a development-only administrator adapter, simulated payments and local PNG media storage. Its appearance changes are temporary. Customer login, analytics, email, real Wallet payments and other native platform features require a connected Cloudgate environment. The preview adapter is excluded from release builds.
 
-For connected development, set `.env` and run `npm run dev`. Do not use the preview simulator for hosted payment verification. The Vite configuration accepts Cloudgate's generated `*.api.cloudgate.dev` preview hosts.
+For connected development, configure `.env` from `.env.example`, enable the app API proxy for the selected environment and run `npm run dev`. The Vite configuration accepts Cloudgate's generated `*.api.cloudgate.dev` preview hosts.
 
 ## Validation and build
 
@@ -81,11 +80,13 @@ Production output is `dist/`. `npm run build:dev` produces a build with source m
 
 The backend remains a snapshot-to-transaction Python engine with SQL Server collision/revision guards. Prices use integer minor units, holds expire, and payments are confirmed only after checking the provider result's payment ID, amount and currency. A redirect alone is not payment confirmation. Late payments enter review instead of reclaiming an occupied slot. Refund intents reserve their amount and retain a stable request key; pending or uncertain results never become a successful ledger entry until verified.
 
-All workflow actions are POST under `/{sbx|prod}/{projectPath}/`:
+The app calls these POST workflows. Public actions use the workflow gateway, and private actions use the app API proxy.
 
 | Action | Purpose |
 |---|---|
-| `booking` | Catalog, availability, reservations, customer accounts and administrator operations |
+| `booking` | Public catalogue, availability, quotes, guest reservations and changes, and waitlist |
+| `booking-account` | Signed-in customer appointments, contact details and guest-booking claims |
+| `booking-admin` | Back-office management of appointments, services, resources, reporting and settings |
 | `checkout` | Create an idempotent hosted Wallet checkout after checking booking access |
 | `payment-status` | Verify Wallet payment and finalize the booking once |
 | `refund` | Administrator refund submission or read-only status recovery |

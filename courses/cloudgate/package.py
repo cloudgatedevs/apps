@@ -56,11 +56,24 @@ def graph(route,steps,anonymous=False,schedule=False):
     ep=copy.deepcopy(prototype['Endpoint']);ep.update(Id=eid,Name='Academy · '+route.replace('-',' ').title(),Route=route,RequestType=2,ProjectId=R['projectId'],NodeId=nodes[0]['Id'],AllowAnonymous=anonymous,EnableLogging=True,MaskData=False,RunOnSchedule=schedule,ScheduleCron=0 if schedule else None,ScheduledSandbox=schedule,ScheduledProduction=schedule,IsActive=True)
     g=dict(projectId=R['projectId'],Endpoint=ep,Nodes=nodes);graphs.append(g);directory=ROOT/'workflows'/route;directory.mkdir(parents=True,exist_ok=True);(directory/'graph.json').write_text(json.dumps(g,indent=2),encoding='utf8')
     return g
-snap=snapshot_sql();shape=fn("rows=obj('Run',[])\nif isinstance(rows,dict):rows=[rows]\nreturn rows[0]['result'] if rows else '{}'\n")
+snap = snapshot_sql({})
+shape=fn("rows=obj('Run',[])\nif isinstance(rows,dict):rows=[rows]\nreturn rows[0]['result'] if rows else '{}'\n")
 groups={'catalog':['catalog','preview-lesson','certificate-verify'],'workspace':['workspace','admin-data'],'courses':['course-save','course-publish','course-archive','lesson-save','instructor-save'],'enrollments':['enroll','enrollment-status'],'learning':['learn','lesson-complete','quiz-submit','discussion-post','discussion-moderate'],'sessions':['session-save','attendance-save'],'settings':['settings']}
 for route,ops in groups.items():
     code="d=request()\nrequire(d.get('op') in "+repr(ops)+",'Operation not allowed.')\nsql,result=plan(snapshot(),d,obj('IdpAuth',{}))\nreturn sql"
-    graph(route,[('IdpAuth','idp',None),('Snapshot','database',snap),('Plan','function',fn(code,True)),('Run','database','${Plan}'),('Shape','function',shape)],route=='catalog')
+    steps = [('IdpAuth', 'idp', None)]
+    query = snap
+    if route in ('catalog', 'workspace'):
+        select = ("d=request()\nrequire(d.get('op') in " + repr(ops) +
+                  ", 'Operation not allowed.')\nreturn snapshot_sql(d)")
+        steps.append(('SnapshotQuery', 'function', fn(select, True)))
+        query = '${SnapshotQuery}'
+    graph(route, steps + [
+        ('Snapshot', 'database', query),
+        ('Plan', 'function', fn(code, True)),
+        ('Run', 'database', '${Plan}'),
+        ('Shape', 'function', shape)
+    ], route == 'catalog')
 extract=lambda key:fn("return str(obj('Prepare')['"+key+"'])")
 graph('checkout',[('IdpAuth','idp',None),('Snapshot','database',snap),('Prepare','function',payment_function("o=Engine(snapshot(),obj('IdpAuth',{})).dispatch(dict(request(),op='checkout-prepare'))\no['url']=payment_return_base(o['url'],value('Header_Origin'))\nreturn encoded(o)",True)),('Amount','function',extract('amount')),('Currency','function',extract('currency')),('Reference','function',extract('ref')),('Email','function',extract('email')),('ReturnUrl','function',fn("return obj('Prepare')['url'].rstrip('/')+'/learn?payment='+obj('Prepare')['ref']")),('WalletCreate','wallet',None,{'params':dict(Param1='create',Param2='${Amount}',Param3='${Currency}',Param4='Academy ${Reference}',Param5='${Reference}',Param6='${Email}',Param7='${ReturnUrl}',Param8='${ReturnUrl}',Param9='courses-${Reference}')}),('AfterWallet','database',snap),('Plan','function',fn("p=obj('WalletCreate',{});o=obj('Prepare')\nsql,result=plan(snapshot('AfterWallet'),dict(op='_checkout-save',ref=o['ref'],payment_id=str(p.get('Id','')),payment_url=p.get('PaymentUrl','')),internal=True)\nreturn sql",True)),('Run','database','${Plan}'),('Shape','function',shape)])
 apply=fn("o=obj('Prepare');p=obj('WalletGet',{})\nsql,result=plan(snapshot('AfterWallet'),dict(op='_payment-apply',ref=o['ref'],provider=p),internal=True)\nreturn sql",True)

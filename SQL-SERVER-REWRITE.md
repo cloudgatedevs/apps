@@ -25,6 +25,33 @@ The React apps call workflow actions through the existing SDK. IdP nodes establi
 
 Keep Database and Wallet operations in their native workflow nodes. A Python function must not open an application database connection or resolve a platform service.
 
+## Catalogue and workspace queries
+
+Jobs reads active services for its public catalogue. Academy loads published courses and their current releases, and looks up individual certificates by code. Events reads current published events and their tiers, then uses reservation totals grouped by event and tier to calculate availability.
+
+These three apps page audit records separately from other entities. The `workspace` operation accepts an optional `audit_limit` and returns the selected activity in chronological order alongside the other records for authorised staff. Pass `next_audit_before` from the response as `audit_before` on the next request to read older activity. Use `audit_limit: 0` to skip activity. Jobs requests 30 recent entries, Academy requests 50 and Events skips activity. Omitting the limit returns up to the app's snapshot limit of recent entries.
+
+Private workflows still use a shared write revision and a bounded snapshot of non-audit entities. The limit is 10,000 for Jobs and 20,000 each for Academy and Events. Concurrent writes can require a refresh and retry. Review non-audit record counts when planning a transfer.
+
+## Plan a transfer from legacy SQLite
+
+Keep the supported fresh SQL Server installation as the destination. The read-only preflight compares an exported SQLite snapshot with the selected app's current `.template/schema.sql`. Run it locally from the repository root with Python 3.12 or newer.
+
+```powershell
+python tools/sqlite_preflight.py booking 'C:\exports\booking-sandbox.sqlite'
+```
+
+Choose `shop`, `pos`, `booking`, `jobs`, `courses` for Academy, or `events`. Use a standalone backup from the intended app and environment. A backup that still has a WAL, shared-memory file, or rollback journal needs a new standalone export. The command opens only the snapshot and writes its JSON report to standard output. The report contains schema identifiers and counts. Exit code `0` means the checks found no blockers, `1` means the report found blockers, and `2` means the tool could not complete the check.
+
+The report lists source row counts, missing tables, nonempty unmapped tables and columns, missing required values, and incompatible SQLite storage types. It checks target integer range, UTF-16 text width, decimal and timestamp precision, and the JSON document constraints in the checked-in schemas. An empty legacy `write_guard` table in Booking, Jobs, Academy, or Events can be left out of the transfer. Confirm the app and environment independently because some apps have identical table layouts.
+
+1. Save an immutable backup and preflight report for each environment in scope. Decide what to retain as history and document a mapping or disposition for each reported blocker. Preserve links between records when retaining original IDs or remapping them.
+2. Define how imported records relate to fresh system settings, tenant IdP users, and media. Review target uniqueness under the actual SQL Server collation, cross-record references, JSON fields, UTC conversion, and any financial or quantity rounding with the data owner.
+3. Rehearse an approved transfer into a dedicated fresh SQL Server sandbox. Keep outbound SMTP and payment actions disabled during the rehearsal. Reconcile row counts and domain totals, then verify representative workflows. Reconcile open payments and existing provider references before allowing any workflow to act on them.
+4. Agree on a cutover window, a final source snapshot, and a rollback plan before a production transfer. Compare the final inventory with the rehearsed one and preserve the original export for reconciliation.
+
+The preflight establishes basic schema and value compatibility. A transfer still needs an approved mapping, a sandbox import, and checks of constraints and business behavior on the destination. App Store installation continues to provision a fresh database.
+
 ## Workflow email
 
 Email uses Python's smtplib, ssl and email modules. Configure the following encrypted controller selectors separately for sandbox and production:

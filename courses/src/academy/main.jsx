@@ -22,7 +22,14 @@ function AcademyScreen({ section = 'public', page = 'overview', auth }) {
  const adminPath = section === 'admin', learnPath = section === 'learn';
  const[catalog,setCatalog]=useState(null),[data,setData]=useState(null),[ready,setReady]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[modal,setModal]=useState(null),[selected,setSelected]=useState(null),[learning,setLearning]=useState(null),[search,setSearch]=useState(''),[category,setCategory]=useState('All'),[verified,setVerified]=useState(null);
  const signed = !!auth.currentUser;
- const load=async()=>{const c=await call('catalog');setCatalog(c);if(signed){const w=await call('workspace');setData(w);return w;}};
+ const load = async () => {
+   setCatalog(await call('catalog'));
+   if (signed) {
+     const workspace = await call('workspace', { audit_limit: 50 });
+     setData(workspace);
+     return workspace;
+   }
+ };
  useEffect(()=>{(async()=>{try{await load();const code=new URLSearchParams(location.search).get('code');if(section==='certificate'&&code)setVerified(await call('certificate-verify',{code}));const payment=new URLSearchParams(location.search).get('payment');if(payment&&!preview){await call('status',{ref:payment},false,'payment-status');await load();setNotice('Payment status checked.');}}catch(e){setError(e.message);}finally{setReady(true);}})();},[]);
  useEffect(()=>{setSelected(null);setSearch('');setModal(null);},[page]);
  const go=p=>{navigate(adminPath ? '/admin/' + (p === 'overview' ? '' : p) : '/learn' + (p === 'profile' ? '/profile' : ''));setSelected(null);setSearch('');};

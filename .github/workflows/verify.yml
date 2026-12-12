@@ -1,0 +1,106 @@
+name: Verify apps
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      APPS: booking courses events jobs pos shop
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: requirements-test.txt
+
+      - name: Install project dependencies
+        run: |
+          python -m pip install -r requirements-test.txt
+          for app in $APPS; do
+            npm --prefix "$app" ci
+          done
+
+      - name: Install SQL Server ODBC driver
+        run: |
+          if ! odbcinst -q -d -n 'ODBC Driver 18 for SQL Server' >/dev/null 2>&1; then
+            curl -fsSL https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb \
+              -o "$RUNNER_TEMP/packages-microsoft-prod.deb"
+            sudo dpkg -i "$RUNNER_TEMP/packages-microsoft-prod.deb"
+            sudo apt-get update
+            sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18
+          fi
+
+      - name: Start disposable SQL Server 2022 database
+        run: |
+          password="CloudgateCI_$(openssl rand -hex 20)"
+          printf '::add-mask::%s\n' "$password"
+          docker run --detach --name cloudgate-ci-sql \
+            --env ACCEPT_EULA=Y --env MSSQL_PID=Developer --env MSSQL_SA_PASSWORD="$password" \
+            --publish 127.0.0.1:1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+
+          for attempt in {1..30}; do
+            if docker exec --env SQLCMDPASSWORD="$password" cloudgate-ci-sql \
+              /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -l 3 -b \
+              -Q "IF DB_ID(N'CloudgateAppsTests') IS NULL CREATE DATABASE [CloudgateAppsTests];"; then
+              printf 'CLOUDGATE_TEST_SQLSERVER=DRIVER={ODBC Driver 18 for SQL Server};SERVER=127.0.0.1,1433;DATABASE=CloudgateAppsTests;UID=sa;PWD=%s;Encrypt=yes;TrustServerCertificate=yes;\n' \
+                "$password" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker logs cloudgate-ci-sql
+          exit 1
+
+      - name: Run repository contract tests
+        run: |
+          python test_support/run.py -m unittest discover -s tests -v
+          node --test tests/*.test.mjs
+
+      - name: Test and build each app
+        run: |
+          for app in $APPS; do
+            npm --prefix "$app" test
+            npm --prefix "$app" run build
+            npm --prefix "$app" run build:dev
+          done
+
+      - name: Install Chromium
+        run: |
+          npm --prefix booking exec -- playwright install-deps chromium
+          for app in $APPS; do
+            npm --prefix "$app" exec -- playwright install chromium
+          done
+
+      - name: Run app browser tests
+        run: |
+          for app in $APPS; do
+            npm --prefix "$app" run test:ui
+          done
+
+      - name: Remove the SQL Server container
+        if: always()
+        run: |
+          if docker inspect cloudgate-ci-sql >/dev/null 2>&1; then
+            docker rm --force cloudgate-ci-sql
+          fi

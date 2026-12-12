@@ -11,10 +11,11 @@ IDENTITIES={'admin':dict(Id='1',Role='Admin',IsActive=True,Name='Alex Morgan',Em
 def connect():return local_sql.connect()
 
 def state():
-    with connect() as c:return json.loads(c.execute(snapshot_sql()).fetchone()['snapshot'])
+    with connect() as c:return json.loads(c.execute(snapshot_sql({})).fetchone()['snapshot'])
 def run(d,identity=None,internal=False):
     with LOCK,connect() as c:
-        sql,result=plan(json.loads(c.execute(snapshot_sql()).fetchone()['snapshot']),d,identity,internal=internal)
+        snapshot = json.loads(c.execute(snapshot_sql(d)).fetchone()['snapshot'])
+        sql,result=plan(snapshot,d,identity,internal=internal)
         try:c.executescript(sql)
         except Exception:c.rollback();raise
         return result

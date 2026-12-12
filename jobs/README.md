@@ -1,9 +1,6 @@
 # Cloudgate Jobs
 
-Version 3.0 uses managed Microsoft SQL Server and standard Python workflows. Fresh installation is required; see [runtime, email and development setup](../SQL-SERVER-REWRITE.md).
-
-
-Jobs 3.0.0 uses `@cloudgatedevs/cloudgate-client-react@0.1.20`, following Booking, Academy and Events. This project owns field-service workflows and customer pages. The SDK owns the shared back office.
+Jobs uses `@cloudgatedevs/cloudgate-client-react` 0.3 for shared Cloudgate features and runs its workflows on managed SQL Server. Upgrading from the SQLite release requires a fresh installation. See [runtime, email and development setup](../SQL-SERVER-REWRITE.md).
 
 ## Ownership
 
@@ -33,7 +30,7 @@ Back-office entry requires the native `backoffice.access` permission. Shared SDK
 
 ## Run connected
 
-Requires Node 22.12+; the local simulator and Python tests require Python 3.11+ and timezone data. Run `npm install`, configure `.env` from `.env.example`, then `npm run dev` on port **3010**. The former port 3002 is reserved for Booking.
+Use the Node.js version listed in the [local requirements](../README.md#local-requirements). Run `npm ci`, configure `.env` from `.env.example`, then run `npm run dev` on port **3010**.
 
 | Setting | Purpose |
 |---|---|
@@ -59,19 +56,20 @@ Private request/job photos remain in the Jobs attachment table. Each upload/read
 
 ## Rollout
 
-`template.json` and the matching root `apps.json` entry declare version 3.0.0 and native `appSettings`: the full Jobs Evergreen light palette, flexible layout, public website enabled and guest access allowed. The installation supplies the selected app name and deployment URL. Owners can change theme, appearance and public-site policy in the SDK.
+`template.json` and the matching root `apps.json` entry declare the native `appSettings`. Jobs starts with the Evergreen light palette, a flexible layout and public website access for guests. The installation supplies the selected app name and deployment URL. Owners can change theme, appearance and public-site policy in the SDK.
 
 Sandbox and production have separate native settings and app IDs. Updates preserve saved owner choices, including a disabled public website. See the [native defaults contract](../README.md#native-sdk-defaults).
 
 Sandbox uses **`npm run build:dev`** with `.env.development`; production uses **`npm run build`** with `.env.production`. Rollout writes the selected environment's configuration, including its web app ID. Both produce `dist`; development builds include source maps. Role-switching preview code is excluded from both release builds.
 
-The migration leaves all 17 workflows, their schema and deployed resource IDs unchanged. Production starts with settings but no sample business records; sample services, requests and team records are sandbox-only. Link real staff IdP accounts explicitly. `npm run cloudgate:package` regenerates the installation bundle after workflow/schema changes; generation does not publish live drafts.
+Production starts with settings. Sandbox databases also receive sample services, requests and team records. Link real staff IdP accounts explicitly. Run `npm run cloudgate:package` to regenerate the installation bundle offline after changing workflows or schema. Publish an installation or update separately through the App Store.
 
 ## Local simulator and tests
 
+Install the [local requirements](../README.md#local-requirements) and set `CLOUDGATE_LOCAL_SQLSERVER` to the ODBC connection string for a dedicated Jobs development database.
+
 ```sh
-npm install
-python -m pip install -r requirements.txt
+npm ci
 npm run dev:api
 # In another terminal:
 npm run dev:preview
@@ -79,7 +77,7 @@ npm run dev:preview
 
 Open http://127.0.0.1:3010/. The loopback API runs on 3011. Preview explicitly requires Vite's `preview` mode; missing connection settings never silently enable fake identities. The preview banner switches between fictional customer, office and technician accounts. Payments are simulations and no email is sent. Native profile, appearance and media are simulated; other SDK administration requires a connected tenant.
 
-The default database is `a dedicated SQL Server development database`, with public preview images in `.local/media`. Use `python -X utf8 cloudgate/local_server.py --port 3011 --data-dir .local/review` for an isolated review database and media folder. Never expose the preview API to a network.
+Public preview images are stored in `.local/media` by default. To use a different media folder, run `python -X utf8 cloudgate/local_server.py --port 3011 --data-dir .local/review`. Set `CLOUDGATE_LOCAL_SQLSERVER` to a separate database if the review data also needs isolation. Keep the preview API on loopback.
 
 ```sh
 npm test
@@ -91,11 +89,11 @@ npm run build:dev
 
 `npm test` exercises domain rules, native workflow generation, package consistency, SDK rollout defaults and media-reference protection. `test:ui` starts and stops its own isolated SQL Server simulator and Vite server on ports 3593/3592. It checks customer/office/technician journeys, quotes, scheduling, simulated payments/refunds, private photos, service media, addresses, PDF downloads and responsive navigation. A connected-mode section mocks native APIs to verify SDK callbacks, refresh/retry, permissions, profile and public-site access policies. Set `JOBS_TEST_OUTPUT_DIR` to save screenshots.
 
-`hosted-smoke.mjs` performs read-only checks against the running local Jobs gateway in both environments. Override `JOBS_GATEWAY` and `JOBS_PROJECT` if needed. It checks the public catalogue, protected routes and scheduler guards without authenticated writes, payments or email. A real logged-in Jobs session is still needed to verify connected SDK administration; real Wallet and email delivery require a hosted sandbox. This migration does not deploy the frontend or publish workflows.
+`hosted-smoke.mjs` performs read-only checks against the configured Jobs gateway in both environments. Set `JOBS_GATEWAY` and `JOBS_PROJECT` to target a different gateway or controller. It checks the public catalogue, protected routes and scheduler guards without authenticated writes, payments or email. Use a signed-in Jobs session to verify connected SDK administration and a hosted sandbox to verify Wallet and email delivery.
 
 ## Native Cloudgate backend
 
-The controller was created and all 17 workflows were created/updated through `mcp__cloudgate_local__*`, after validation and dry-run inspection. `cloudgate/mcp-verification.json` records read-back IDs and script comparison results. The controller is `Cloudgate Jobs`, path `jobs`.
+The installation bundle defines the `Cloudgate Jobs` controller with the default path `jobs`. Use the assigned path if installation adds a suffix.
 
 | Workflow | Purpose |
 |---|---|
@@ -105,7 +103,7 @@ The controller was created and all 17 workflows were created/updated through `mc
 | quotes | Quote revisions, sending, customer pricing review and approval |
 | jobs | Customers, addresses, team, services, visits, job updates and recurrence rules |
 | invoices | Issue, void and credit invoices |
-| settings | Owner-only business and homepage content; appearance and SMTP use SDK native APIs |
+| settings | Owner-only business and homepage content. Appearance uses native SDK settings |
 | documents | Authorised document snapshots for PDF download |
 | attachments | Protected PNG upload, read and visibility |
 | checkout | Idempotent native Wallet checkout |
@@ -117,7 +115,7 @@ The controller was created and all 17 workflows were created/updated through `mc
 | reconcile | Scheduled read-only Wallet payment recovery |
 | refund-reconcile | Scheduled read-only refund recovery |
 
-Native functions use `WorkflowSessionKeyExecutionContext.GetKeys` to read request/node values as data. They do not interpolate customer text into Python. SQL uses UTF-8 hex literals. Mutations use an atomic transaction and optimistic revision guard. Database triggers enforce worker-time collisions. Shared business rules run in the preview and generated native scripts.
+Native Python functions read request and prior-node values through data-bound workflow selectors. SQL Server literals encode Unicode as UTF-16LE hex and convert it to `nvarchar`. Mutations use an atomic transaction and optimistic revision guard. Database triggers enforce worker-time collisions. Shared business rules run in the preview and generated native scripts.
 
 Worker entry functions verify the platform-owned `route` session value is `Scheduled Job`, as supplied by `ExecutionJob`; external calls are rejected. Schedules are declared at two-minute intervals in the package, with bounded batches. SMTP delivery is at least once: a crash after provider delivery can lead to a retry. Queue claims reduce concurrent sends but cannot guarantee exactly-once email.
 
@@ -127,7 +125,7 @@ Money is stored in integer minor units. Wallet payment success requires DTO Stat
 
 This is a single-business, online-first V1. It does not implement route optimisation, offline sync, payroll, stock procurement, accounting integrations, two-way calendar sync, automatic recurring card charges or jurisdiction-specific tax certification. Recurrence creates work at the template price without recharging a card. Credit notes adjust billable balances separately from actual money refunds.
 
-The current engine uses a bounded workspace snapshot with a 10,000-entity safety ceiling and a global write revision. This is a small-business baseline, not a high-volume storage design. Add record-scoped database queries, archival and pagination before large deployments. The original plan's domain-module and fully scoped-query architecture remains a follow-up; the implemented engine is centralized to keep preview/native rules identical.
+The public catalogue reads active services. Private workflows use a global write revision and a snapshot of up to 10,000 non-audit entities. The workspace requests the latest 30 activity entries. See [activity pagination and snapshot limits](../SQL-SERVER-REWRITE.md#catalogue-and-workspace-queries).
 
 PDFs use the standard jsPDF font set; English/Latin examples were visually checked. Public PNG/JPEG logos are embedded when the image service permits retrieval; inaccessible external logos fall back to the business name. Full multilingual typography and advanced tax-document layouts need further work. The website supports locally bundled web fonts and configurable imagery independently.
 

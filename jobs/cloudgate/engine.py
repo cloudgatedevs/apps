@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 def validate_png(data):
     if len(data) > MAX_BYTES or not data.startswith(b'\x89PNG\r\n\x1a\n'):
-        raise ValueError('Upload a PNG image under 4 MB.')
+        raise ValueError('Upload a PNG image up to 1 MB.')
     offset, first, ended, pixels = 8, True, False, False
     while offset + 12 <= len(data):
         size = struct.unpack('>I', data[offset:offset+4])[0]
@@ -92,11 +92,37 @@ def transaction(statements, revision=None):
     return ('SET NOCOUNT ON; SET XACT_ABORT ON; BEGIN TRY BEGIN TRANSACTION;\n'+body+
             '\nCOMMIT TRANSACTION; END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK TRANSACTION; THROW; END CATCH;\n')
 
-def entity_snapshot_sql(limit):
-    return ("SELECT (SELECT JSON_QUERY((SELECT [key],[value] FROM [settings] FOR JSON PATH)) AS [settings], "
-            "JSON_QUERY(COALESCE((SELECT N'['+STRING_AGG(CONVERT(nvarchar(max),[data]),N',')+N']' "
-            "FROM (SELECT TOP ("+str(limit+1)+") [data] FROM [entities] ORDER BY [Id]) AS bounded),N'[]')) AS [entities] "
-            "FOR JSON PATH,WITHOUT_ARRAY_WRAPPER) AS [snapshot];")
+SNAPSHOT_LIMIT = 10000
+
+
+def snapshot_sql(request=None):
+    """Scope workflow reads before applying the guard against oversized results."""
+    # A parameterless call supplies the complete diagnostic/test snapshot.
+    op = request.get('op') if request is not None else None
+    predicate = "1 = 1" if request is None else "[kind] <> N'audit'"
+    extra = ""
+    if op == 'catalog':
+        predicate = "[kind] = N'service' AND JSON_VALUE([data], '$.active') IN (N'true', N'1')"
+    elif op in ('workspace', 'admin-data'):
+        # Keep the original history for callers that omit pagination. Fetch
+        # one extra row to determine whether another page is available.
+        size = integer(request.get('audit_limit', SNAPSHOT_LIMIT), 0, SNAPSHOT_LIMIT)
+        before = integer(request.get('audit_before', 2147483648), 1, 2147483648)
+        if size:
+            extra = f""", JSON_QUERY((
+                SELECT TOP ({size + 1}) [Id], JSON_QUERY([data]) AS [record]
+                FROM [entities] WHERE [kind] = N'audit' AND [Id] < {before}
+                ORDER BY [Id] DESC FOR JSON PATH
+            )) AS [activity]"""
+
+    return f"""SELECT (SELECT
+        JSON_QUERY((SELECT [key],[value] FROM [settings] FOR JSON PATH)) AS [settings],
+        JSON_QUERY(COALESCE((
+            SELECT N'[' + STRING_AGG([data], N',') WITHIN GROUP (ORDER BY [Id]) + N']'
+            FROM (SELECT TOP ({SNAPSHOT_LIMIT + 1}) [Id], [data] FROM [entities]
+                  WHERE {predicate} ORDER BY [Id]) AS bounded
+        ), N'[]')) AS [entities] {extra}
+        FOR JSON PATH, WITHOUT_ARRAY_WRAPPER) AS [snapshot];"""
 
 def require(ok,msg):
     if not ok:raise ValueError(msg)
@@ -111,7 +137,6 @@ def asset(x):
     s=text(x,2049);u=urlsplit(s)
     require(len(s)<=2048 and not re.search(r'[\s\\<>]',s) and (not s or (s.startswith('/') and not s.startswith('//')) or (u.scheme=='https' and u.hostname and not u.username and not u.password)),'Use an HTTPS image URL or relative image path.')
     return s
-def snapshot_sql(): return entity_snapshot_sql(10000)
 def pricing(lines,discount_bps=0,tax_bps=0,tax_mode='exclusive',selected=None):
     require(isinstance(lines,list) and 0<len(lines)<=100,'Add between one and 100 line items.')
     discount_bps=integer(discount_bps,0,10000,'Discount');tax_bps=integer(tax_bps,0,10000,'Tax')
@@ -135,7 +160,8 @@ class Engine:
     def __init__(self,snapshot,identity=None,now=None,internal=False):
         self.s=copy.deepcopy(snapshot);self.user=identity or {};self.now=int(time.time()) if now is None else now;self.internal=internal
         self.settings={r['key']:r['value'] for r in self.s.get('settings',[])}
-        self.rows=self.s.get('entities',[]);require(len(self.rows)<=10000,'Workspace capacity reached. Archive/export history before adding more records.')
+        require(len(snapshot.get('entities', [])) <= SNAPSHOT_LIMIT, 'Workspace capacity reached. Archive/export history before adding more records.')
+        self.rows = self.s.get('entities',[])
         self.changed={};self.sql=[];self.uid=str(self.user.get('Id') or '') if self.user.get('IsActive') is True else ''
         self.role=str(self.user.get('Role','')).lower() if self.uid else ''
         self.member=next((r for r in self.rows if r['kind']=='team' and r.get('user_id')==self.uid and r.get('active') and self.uid),None)
@@ -385,7 +411,6 @@ class Engine:
             content=d.get('content','');require(isinstance(content,str) and len(content)<=1400000,'Photo must be under 1 MB.')
             try:raw=base64.b64decode(content,validate=True)
             except Exception:raise ValueError('Invalid image encoding.')
-            require(raw.startswith(b'\x89PNG\r\n\x1a\n') and len(raw)<=1048576,'Upload a PNG photo under 1 MB.')
             validate_png(raw)
             a=self.save('attachment',dict(entity=r['ref'],job=r['ref'] if r['kind']=='job' else '',owner=r['owner'],name=text(d.get('name'),120),visibility='customer' if self.role=='customer' or d.get('visibility')=='customer' else 'internal',size=len(raw)))
             self.sql.append('INSERT INTO attachments(ref,content) VALUES('+q(a['ref'])+','+q(content)+');');return a
@@ -487,6 +512,12 @@ class Engine:
 def plan(snapshot,request,identity=None,now=None,internal=False):
     e=Engine(snapshot,identity,now,internal)
     result=e.dispatch(request)
+    if snapshot.get('activity') and e.isoffice():
+        size = integer(request.get('audit_limit', SNAPSHOT_LIMIT), 0, SNAPSHOT_LIMIT)
+        page = snapshot['activity'][:size]
+        result['records'].extend(row['record'] for row in reversed(page))
+        if page and len(snapshot['activity']) > size:
+            result['next_audit_before'] = page[-1]['Id']
     writes=list(e.sql)
     for r in e.changed.values():
         writes.append(upsert('entities',dict(kind=r['kind'],ref=r['ref'],owner=r['owner'],job=r['job'],version=r['version'],data=encoded(r)),'ref'))

@@ -4,6 +4,27 @@ ROOT=Path(__file__).resolve().parents[1]
 APPS=('shop','pos','booking','jobs','courses','events')
 
 class MarketplaceContractTests(unittest.TestCase):
+    def test_installable_graphs_include_the_current_domain_engine(self):
+        # These apps generate both the editable route graphs and the App Store
+        # bundle from one Python engine. Check what a new installation receives.
+        for app in ('jobs', 'courses', 'events'):
+            folder = ROOT / app
+            engine = (folder / 'cloudgate/engine.py').read_text(encoding='utf8')
+            bundle = json.loads((folder / '.template/workflow-template.json').read_text(encoding='utf8'))
+            template = bundle['Projects'][0]['Template']
+            for endpoint in template['Endpoints']:
+                route = endpoint['Route']
+                with self.subTest(app=app, route=route):
+                    graph_path = folder / 'cloudgate/workflows' / route / 'graph.json'
+                    graph = json.loads(graph_path.read_text(encoding='utf8'))
+                    nodes = [node for node in template['Nodes'] if node['EndpointId'] == endpoint['Id']]
+                    self.assertEqual(endpoint, graph['Endpoint'])
+                    self.assertEqual(nodes, graph['Nodes'])
+                    self.assertTrue(
+                        any(engine in (node['MainScript'] or '') for node in nodes),
+                        f'Run npm run cloudgate:package in {app} to update the installed engine.',
+                    )
+
     def test_all_python_nodes_use_only_standard_python(self):
         for app in APPS:
             template=json.loads((ROOT/app/'.template/workflow-template.json').read_text(encoding='utf8'))['Projects'][0]['Template']

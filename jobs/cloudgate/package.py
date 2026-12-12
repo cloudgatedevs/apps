@@ -55,12 +55,25 @@ def graph(route,steps,anonymous=False,schedule=False):
     ep=copy.deepcopy(prototype['Endpoint']);ep.update(Id=eid,Name='Jobs · '+route.replace('-',' ').title(),Route=route,RequestType=2,ProjectId=R['projectId'],NodeId=nodes[0]['Id'],AllowAnonymous=anonymous,EnableLogging=True,MaskData=False,RunOnSchedule=schedule,ScheduleCron=0 if schedule else None,ScheduledSandbox=schedule,ScheduledProduction=schedule,IsActive=True)
     g=dict(projectId=R['projectId'],Endpoint=ep,Nodes=nodes);graphs.append(g);directory=ROOT/'workflows'/route;directory.mkdir(parents=True,exist_ok=True);(directory/'graph.json').write_text(json.dumps(g,indent=2),encoding='utf8')
     return g
-snap=snapshot_sql();shape=fn("rows=obj('Run',[])\nif isinstance(rows,dict):rows=[rows]\nreturn rows[0]['result'] if rows else '{}'\n")
+snap = snapshot_sql({})
+shape=fn("rows=obj('Run',[])\nif isinstance(rows,dict):rows=[rows]\nreturn rows[0]['result'] if rows else '{}'\n")
 groups={'catalog':['catalog'],'workspace':['workspace','admin-data'],'requests':['request-create','request-status'],'quotes':['quote-save','quote-send','quote-accept','quote-decline'],'jobs':['service-save','team-save','customer-save','address-save','visit-save','visit-status','job-status','block-save','block-delete','note-add','checklist-add','checklist-toggle','time-start','time-stop','time-add','recurring-save'],'invoices':['invoice-issue','invoice-void'],'settings':['settings'],'documents':['document']}
 groups['jobs']+=['customer-link'];groups['requests']+=['request-office'];groups['quotes']+=['quote-preview'];groups['invoices']+=['invoice-credit']
 for route,ops in groups.items():
     code="d=request()\nrequire(d.get('op') in "+repr(ops)+",'Operation not allowed on this workflow.')\nsql,result=plan(snapshot(),d,obj('IdpAuth',{}))\nreturn sql"
-    graph(route,[('IdpAuth','idp',None),('Snapshot','database',snap),('Plan','function',fn(code,True)),('Run','database','${Plan}'),('Shape','function',shape)],route=='catalog')
+    steps = [('IdpAuth', 'idp', None)]
+    query = snap
+    if route in ('catalog', 'workspace'):
+        select = ("d=request()\nrequire(d.get('op') in " + repr(ops) +
+                  ", 'Operation not allowed.')\nreturn snapshot_sql(d)")
+        steps.append(('SnapshotQuery', 'function', fn(select, True)))
+        query = '${SnapshotQuery}'
+    graph(route, steps + [
+        ('Snapshot', 'database', query),
+        ('Plan', 'function', fn(code, True)),
+        ('Run', 'database', '${Plan}'),
+        ('Shape', 'function', shape)
+    ], route == 'catalog')
 # Private content is read only after the domain has checked the attachment's parent and visibility.
 graph('attachments',[('IdpAuth','idp',None),('Snapshot','database',snap),('Plan','function',fn("d=request()\nrequire(d.get('op') in ('attachment-add','attachment-read','attachment-visibility'),'Invalid attachment operation.')\nsql,result=plan(snapshot(),d,obj('IdpAuth',{}))\nif d['op']=='attachment-read':return 'SELECT '+q(encoded(result))+\" AS metadata, content FROM attachments WHERE ref=\"+q(result['ref'])+';'\nreturn sql",True)),('Run','database','${Plan}'),('Shape','function',fn("rows=obj('Run',[])\nif isinstance(rows,dict):rows=[rows]\nr=rows[0]\nif 'metadata' in r:\n    data=json.loads(r['metadata']);data['content']=r['content'];return json.dumps(data)\nreturn r['result']"))])
 extract=lambda key:fn("return str(obj('Prepare')['"+key+"'])")

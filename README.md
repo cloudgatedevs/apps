@@ -8,11 +8,11 @@ accepted terms, imports the app's workflows and databases, builds the app and pu
 | App | Folder | What it is | Requirements |
 | --- | --- | --- | --- |
 | [Cloudgate Shop](./shop/) | [`shop/`](./shop/) | Online store with hosted card checkout through Cloudgate Wallet and a full back office. | Wallet, IdP, WebSockets |
-| [Cloudgate POS](./pos/) | pos/ | Registers, cash and card sales, shifts, stock and receipts. | Wallet, IdP, WebSockets |
+| [Cloudgate POS](./pos/) | [`pos/`](./pos/) | Registers, cash and card sales, shifts, stock and receipts. | Wallet, IdP, WebSockets |
 | [Cloudgate Booking](./booking/) | [`booking/`](./booking/) | Service appointments, staff and room scheduling, paid booking confirmation, customer management and a studio back office. | Wallet, IdP |
 | [Cloudgate Jobs](./jobs/) | [`jobs/`](./jobs/) | Service requests, quotes, job visits, invoices and a customer/staff workspace with custom branding and media. [Live app](https://jobs.app.cloudgate.dev/). | Wallet, IdP |
 | [Cloudgate Academy](./courses/) | [`courses/`](./courses/) | Courses, assessments, certificates and a premium learner portal with an instructor/admin back office. [Live app](https://academy.app.cloudgate.dev/). | Wallet, IdP |
-| [Events](./events/) | Event discovery, ticket sales, QR admission and an organiser workspace with shared Cloudgate services. [Live app](https://events.app.cloudgate.dev/). | Wallet, IdP |
+| [Cloudgate Events](./events/) | [`events/`](./events/) | Event discovery, ticket sales, QR admission and an organiser workspace with shared Cloudgate services. [Live app](https://events.app.cloudgate.dev/). | Wallet, IdP |
 
 An app only appears in the store once it is listed in [`apps.json`](./apps.json).
 
@@ -81,41 +81,36 @@ This contract requires the backend release supporting `appSettings`; older serve
 
 ### Workflow access
 
-Version 3.1 uses server-side API proxy credentials and IdP permission gates. See [workflow access and upgrade steps](./WORKFLOW-ACCESS.md).
+The apps use `@cloudgatedevs/cloudgate-client-react` 0.3 and IdP permission gates. The browser sends its IdP bearer token to the app API proxy for private actions. The proxy holds the gateway signing key on the server. See [workflow access and upgrade steps](./WORKFLOW-ACCESS.md).
 
 ### Environment files
 
-Each roll-out renders its own **`.env.development`** (sandbox gateway slot, `{{environment}}` = `sbx`) or
-**`.env.production`** (`prod`) from `.env.example`, preserving the other deployment's file. Vite picks the file by build mode: `vite build`
-reads `.env.production`, `vite build --mode development` (the `build:dev` script) reads
-`.env.development`. Sandbox roll-outs therefore build with `devBuildCommand`; production with
-`buildCommand`. The same holds when you publish from Web Apps: the wizard defaults to `build:dev`
-for sandbox apps.
+Each rollout renders **`.env.development`** for sandbox (`sbx`) or **`.env.production`** for production (`prod`) from `.env.example`, preserving the other environment's file. The sandbox `build:dev` script uses Vite's development mode. The production `build` script uses production mode. Keep the web app ID, gateway slot and controller path aligned in each file. For a connected local run, enable the app API proxy for the selected environment and use its web app ID and [tenant origin settings](./WORKFLOW-ACCESS.md#installation-and-upgrade-order).
 
 ### `.env.example` placeholders
 
-`{{hubUrl}}`, `{{apiUrl}}`, `{{workflowGatewayUrl}}`, `{{tenancyName}}`
-(shared with Quick Start) plus `{{environment}}` (`sbx`/`prod`), `{{projectPath}}` (the controller path
-actually used), `{{webAppId}}` (this environment's web app ID), `{{appBaseUrl}}` and `{{idpReturnUrl}}` (the live URL) and `{{wsPassword}}` (a fresh
-password for the first basic-auth WebSocket channel in the bundle).
+All apps use `{{hubUrl}}`, `{{apiUrl}}`, `{{workflowGatewayUrl}}`, `{{tenancyName}}`, `{{environment}}` (`sbx` or `prod`), `{{projectPath}}` (the installed controller path) and `{{webAppId}}` (the selected environment's web app ID). Booking also uses `{{idpReturnUrl}}` for the customer sign-in return. Shop and POS use `{{wsPassword}}` for their browser WebSocket channel. Workflow signing keys belong in the server-side proxy configuration.
+
+## Local requirements
+
+Use Node.js 20.19 or newer in the 20.x line, or Node.js 22.12 or newer. Run `npm ci` from the app folder to install the locked frontend dependencies. Local SQL-backed previews and tests use Python 3.13, Microsoft ODBC Driver 17 or 18 and SQL Server 2022 or later. Install Python test dependencies from the repository root with `python -m pip install -r requirements-test.txt`. Set `CLOUDGATE_LOCAL_SQLSERVER` for a dedicated preview database or see the [test database and browser setup](./SQL-SERVER-REWRITE.md#local-development-and-verification).
 
 ## Packaging an app
 
-From the app folder, after deploying its workflows to the source tenant:
+From the app folder, regenerate the installation bundle after changing workflow sources or schema.
 
 ```bash
-python cloudgate/bundle.py     # exports the controller bundle + splits the SQL
-npm run banner                 # captures banner.png from http://localhost:3000
+npm run cloudgate:package
 ```
 
-Production builds are served as static files from the `build.outputDir` folder.
+The command runs offline. Publish an installation or update separately through the App Store. To refresh the catalogue image, run `npm run banner` with Playwright Chromium installed. The script's source varies by app. For example, with Events running on its standard port, use `npm run banner -- http://localhost:3006/`. The POS script uses a static till mock-up by default.
+
+Serve production builds as static files from `build.outputDir` with an `index.html` fallback for app routes.
 
 ## Version 3.0 installation
 
-Version 3.0 replaces the SQLite apps with managed Microsoft SQL Server and standard Python workflows. Install fresh databases; no data migration or backward compatibility is provided. See [SQL-SERVER-REWRITE.md](SQL-SERVER-REWRITE.md) for runtime requirements, email selectors, development and tests.
+The move from SQLite to managed Microsoft SQL Server in 3.0 requires a fresh installation. See [the SQL Server installation and test guide](SQL-SERVER-REWRITE.md).
 
 ## Workflow email
 
 Workflow email uses standard Python SMTP with encrypted controller selectors. Configure SMTP_HOST, SMTP_PORT, SMTP_SECURITY, SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM_EMAIL and SMTP_FROM_NAME for each environment before sending email. These are separate from SDK SMTP administration.
-
-The previous in-place SQLite update procedure does not apply to this release. Fresh installation is the supported boundary.

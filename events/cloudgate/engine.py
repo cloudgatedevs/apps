@@ -50,11 +50,58 @@ def transaction(statements, revision=None):
     return ('SET NOCOUNT ON; SET XACT_ABORT ON; BEGIN TRY BEGIN TRANSACTION;\n'+body+
             '\nCOMMIT TRANSACTION; END TRY BEGIN CATCH IF XACT_STATE()<>0 ROLLBACK TRANSACTION; THROW; END CATCH;\n')
 
-def entity_snapshot_sql(limit):
-    return ("SELECT (SELECT JSON_QUERY((SELECT [key],[value] FROM [settings] FOR JSON PATH)) AS [settings], "
-            "JSON_QUERY(COALESCE((SELECT N'['+STRING_AGG(CONVERT(nvarchar(max),[data]),N',')+N']' "
-            "FROM (SELECT TOP ("+str(limit+1)+") [data] FROM [entities] ORDER BY [Id]) AS bounded),N'[]')) AS [entities] "
-            "FOR JSON PATH,WITHOUT_ARRAY_WRAPPER) AS [snapshot];")
+SNAPSHOT_LIMIT = 20000
+
+
+def snapshot_sql(request=None):
+    """Scope workflow reads before applying the guard against oversized results."""
+    # A parameterless call supplies the complete diagnostic/test snapshot.
+    op = request.get('op') if request is not None else None
+    predicate = "1 = 1" if request is None else "[kind] <> N'audit'"
+    extra = ""
+    if op == 'catalog':
+        # Summarize reservations in SQL so attendee details and individual
+        # orders never need to be materialized for a public availability read.
+        now = int(time.time())
+        published = f"""[kind] = N'event' AND JSON_VALUE([data], '$.status') = N'published'
+            AND CONVERT(bigint, JSON_VALUE([data], '$.ends')) > {now}"""
+        current_event = f"JSON_VALUE([data], '$.event') IN (SELECT [ref] FROM [entities] WHERE {published})"
+        predicate = f"({published}) OR ([kind] = N'tier' AND {current_event})"
+        extra = f""", JSON_QUERY((
+            SELECT JSON_VALUE([data], '$.event') AS [event],
+                   JSON_VALUE([data], '$.tier') AS [tier],
+                   SUM(CONVERT(bigint, JSON_VALUE([data], '$.quantity'))) AS [quantity]
+            FROM [entities]
+            WHERE [kind] = N'order' AND {current_event} AND (
+                JSON_VALUE([data], '$.status') IN (N'confirmed', N'review', N'refunding')
+                OR (JSON_VALUE([data], '$.status') = N'pending' AND (
+                    NULLIF(JSON_VALUE([data], '$.payment_id'), N'') IS NOT NULL
+                    OR CONVERT(bigint, JSON_VALUE([data], '$.expires')) > {now}
+                ))
+            )
+            GROUP BY JSON_VALUE([data], '$.event'), JSON_VALUE([data], '$.tier')
+            FOR JSON PATH
+        )) AS [reservations]"""
+    elif op == 'workspace':
+        # Keep the original history for callers that omit pagination. Fetch
+        # one extra row to determine whether another page is available.
+        size = integer(request.get('audit_limit', SNAPSHOT_LIMIT), 0, SNAPSHOT_LIMIT)
+        before = integer(request.get('audit_before', 2147483648), 1, 2147483648)
+        if size:
+            extra = f""", JSON_QUERY((
+                SELECT TOP ({size + 1}) [Id], JSON_QUERY([data]) AS [record]
+                FROM [entities] WHERE [kind] = N'audit' AND [Id] < {before}
+                ORDER BY [Id] DESC FOR JSON PATH
+            )) AS [activity]"""
+
+    return f"""SELECT (SELECT
+        JSON_QUERY((SELECT [key],[value] FROM [settings] FOR JSON PATH)) AS [settings],
+        JSON_QUERY(COALESCE((
+            SELECT N'[' + STRING_AGG([data], N',') WITHIN GROUP (ORDER BY [Id]) + N']'
+            FROM (SELECT TOP ({SNAPSHOT_LIMIT + 1}) [Id], [data] FROM [entities]
+                  WHERE {predicate} ORDER BY [Id]) AS bounded
+        ), N'[]')) AS [entities] {extra}
+        FOR JSON PATH, WITHOUT_ARRAY_WRAPPER) AS [snapshot];"""
 
 
 
@@ -70,11 +117,12 @@ def integer(v,lo=0,hi=100000000):
 def asset(v):
     s=text(v,2048);u=urlsplit(s);local=u.hostname in ('localhost','127.0.0.1','::1') or (u.hostname or '').endswith('.localhost')
     require(not re.search(r'[\s\\<>]',s) and (not s or (s.startswith('/') and not s.startswith('//')) or (u.hostname and not u.username and not u.password and (u.scheme=='https' or (u.scheme=='http' and local)))),'Use an HTTPS URL or local asset path.');return s
-def snapshot_sql(): return entity_snapshot_sql(20000)
 
 class Engine:
     def __init__(self,snapshot,identity=None,now=None,internal=False):
-        self.rows=copy.deepcopy(snapshot.get('entities',[]));require(len(self.rows)<=20000,'Workspace capacity reached. Export and archive history before continuing.')
+        require(len(snapshot.get('entities', [])) <= SNAPSHOT_LIMIT, 'Workspace capacity reached. Export and archive history before continuing.')
+        self.rows = copy.deepcopy(snapshot.get('entities',[]))
+        self.reservations = snapshot.get('reservations')
         self.settings={r['key']:r['value'] for r in snapshot.get('settings',[])};self.user=identity or {};self.now=int(time.time()) if now is None else now;self.internal=internal;self.changed={};self.sql=[]
         self.uid=str(self.user.get('Id') or '') if self.user.get('IsActive') is True else '';self.role=str(self.user.get('Role','')).lower() if self.uid else ''
         if self.role not in ('admin','administrator','owner'):self.role='staff' if self.uid and any(r['user_id']==self.uid and r['active'] for r in self.all('staff')) else 'attendee' if self.uid else ''
@@ -96,7 +144,13 @@ class Engine:
     def mail(self,o,subject,body,key):
         if o.get('email') and not any(x.get('dedupe')==key for x in self.all('message')):self.save('message',dict(recipient=o['email'],subject=subject,body=body,dedupe=key,status='queued',attempts=0,due=self.now))
     def held(self,o):return o['status'] in ('confirmed','review','refunding') or (o['status']=='pending' and (o.get('payment_id') or o['expires']>self.now))
-    def used(self,event,tier=None,exclude=None):return sum(o['quantity'] for o in self.all('order') if o['event']==event and (not tier or o['tier']==tier) and o['ref']!=exclude and self.held(o))
+    def used(self, event, tier=None, exclude=None):
+        if self.reservations is not None:
+            return sum(row['quantity'] for row in self.reservations
+                       if row['event'] == event and (not tier or row['tier'] == tier))
+        return sum(o['quantity'] for o in self.all('order')
+                   if o['event'] == event and (not tier or o['tier'] == tier)
+                   and o['ref'] != exclude and self.held(o))
     def event_public(self,e):
         tiers=[dict(t,available=max(0,min(t['capacity']-self.used(e['ref'],t['ref']),e['capacity']-self.used(e['ref'])))) for t in self.all('tier') if t['event']==e['ref'] and t['active']]
         return dict(e,tiers=tiers,available=max(0,e['capacity']-self.used(e['ref'])))
@@ -248,6 +302,12 @@ class Engine:
 def plan(snapshot,request,identity=None,now=None,internal=False):
     e=Engine(snapshot,identity,now,internal)
     result=e.dispatch(request)
+    if snapshot.get('activity') and e.isadmin():
+        size = integer(request.get('audit_limit', SNAPSHOT_LIMIT), 0, SNAPSHOT_LIMIT)
+        page = snapshot['activity'][:size]
+        result['records'].extend(row['record'] for row in reversed(page))
+        if page and len(snapshot['activity']) > size:
+            result['next_audit_before'] = page[-1]['Id']
     writes=list(e.sql)
     for r in e.changed.values():
         writes.append(upsert('entities',dict(kind=r['kind'],ref=r['ref'],owner=r['owner'],version=r['version'],data=encoded(r)),'ref'))

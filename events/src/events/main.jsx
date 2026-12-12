@@ -24,7 +24,14 @@ function EventsScreen({ section = 'public', page = 'overview', auth }) {
  const adminPath = section === 'admin', accountPath = section === 'account';
  const [catalog,setCatalog]=useState(null),[data,setData]=useState(null),[ready,setReady]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[modal,setModal]=useState(null),[search,setSearch]=useState(''),[category,setCategory]=useState('All'),[selected,setSelected]=useState('');
  const signed=!!auth.currentUser,admin=['admin','administrator','owner'].includes(data?.role),staff=admin||data?.role==='staff',settings=data?.settings||catalog?.settings||{},rows=k=>(data?.records||[]).filter(r=>r.kind===k),events=rows('event');
- const load=async()=>{const c=await call('catalog');setCatalog(c);if(signed){const d=await call('workspace');setData(d);return d;}};
+ const load = async () => {
+   setCatalog(await call('catalog'));
+   if (signed) {
+     const workspace = await call('workspace', { audit_limit: 0 });
+     setData(workspace);
+     return workspace;
+   }
+ };
  useEffect(()=>{(async()=>{try{await load();const payment=new URLSearchParams(location.search).get('payment');if(payment){const r=await call('status',{ref:payment},false,'payment-status');await load();setNotice(r.status==='succeeded'?'Payment confirmed. Your tickets are ready.':r.status==='review'?'Your booking needs organiser review.':'Payment is awaiting confirmation.');navigate('/account', { replace: true });}}catch(e){setError(e.message);}finally{setReady(true);}})();},[]);
  useEffect(()=>{setSelected('');setSearch('');setModal(null);},[page]);
  const go=p=>{navigate(adminPath ? '/admin/' + (p === 'overview' ? '' : p) : '/account');setSelected('');setSearch('');};

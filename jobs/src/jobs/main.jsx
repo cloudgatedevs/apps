@@ -27,7 +27,14 @@ function JobsScreen({ section = 'public', page = 'overview', auth }) {
  const adminPath = section === 'admin';
  const[ready,setReady]=useState(false),[catalog,setCatalog]=useState(null),[data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[modal,setModal]=useState(null),[detail,setDetail]=useState(null),[query,setQuery]=useState(''),[notice,setNotice]=useState('');
  const signed=!!auth.currentUser;
- const load=async()=>{const c=await call('catalog');setCatalog(c);if(signed){const d=await call('workspace');setData(d);return d;}};
+ const load = async () => {
+   setCatalog(await call('catalog'));
+   if (signed) {
+     const workspace = await call('workspace', { audit_limit: 30 });
+     setData(workspace);
+     return workspace;
+   }
+ };
  useEffect(()=>{let live=true;(async()=>{try{await load();const payment=new URLSearchParams(location.search).get('payment');if(payment&&signed){const result=await call('status',{ref:payment},false,'payment-status');await load();setNotice(result.status==='succeeded'?'Payment confirmed.':'Payment is awaiting verification.');navigate('/account/jobs', { replace: true });}}catch(e){setError(e.message);}finally{if(live)setReady(true);}})();return()=>{live=false};},[]);
  useEffect(()=>{setDetail(null);setQuery('');setModal(null);},[page]);
  const go=p=>{navigate((adminPath?'/admin':'/account')+(p==='overview'?'':'/'+p));setDetail(null);setQuery('');};

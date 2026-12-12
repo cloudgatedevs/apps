@@ -1,9 +1,6 @@
 # Cloudgate Academy
 
-Version 3.0 uses managed Microsoft SQL Server and standard Python workflows. Fresh installation is required; see [runtime, email and development setup](../SQL-SERVER-REWRITE.md).
-
-
-Academy 3.0.0 uses `@cloudgatedevs/cloudgate-client-react@0.1.20`, following the Booking app. The SDK supplies shared Cloudgate features; this project owns the learning product.
+Academy uses `@cloudgatedevs/cloudgate-client-react` 0.3 for shared Cloudgate features and runs its workflows on managed SQL Server. Upgrading from the SQLite release requires a fresh installation. See [runtime, email and development setup](../SQL-SERVER-REWRITE.md).
 
 ## Ownership
 
@@ -34,7 +31,7 @@ Back-office access requires the SDK permission `backoffice.access`. Shared pages
 
 ## Connected development
 
-Run `npm install`, configure `.env` from `.env.example`, then `npm run dev` (port 3004).
+Use the Node.js version listed in the [local requirements](../README.md#local-requirements). Run `npm ci`, configure `.env` from `.env.example`, then run `npm run dev` on port 3004.
 
 | Setting | Purpose |
 |---|---|
@@ -62,15 +59,17 @@ Course and homepage uploads use the SDK file client in `courses/media` and `cour
 
 The App Store initializes these native settings separately for sandbox and production. Updates preserve saved owner choices, including a disabled public site or required visitor login. The owner can change them later under the SDK Appearance, Theme and Website settings pages. See the [native defaults contract](../README.md#native-sdk-defaults).
 
-Sandbox uses **`npm run build:dev`** and `.env.development`; production uses **`npm run build`** and `.env.production`. The App Store writes the file for the selected environment, including its own web app ID and gateway keys. Both commands generate a deployable `dist` directory. Development builds include source maps. The role-switching simulator is excluded from both release builds.
+Sandbox uses **`npm run build:dev`** with `.env.development`. Production uses **`npm run build`** with `.env.production`. The App Store writes the selected environment's web app ID and gateway configuration. Both commands generate a deployable `dist` directory. Development builds include source maps. The role-switching simulator is excluded from both release builds.
 
-Version 3.0 rewrites all 13 Academy workflows for a fresh SQL Server installation. New installations use `.template/workflow-template.json`, `.template/schema.sql` and sandbox-only sample data. Run `npm run cloudgate:package` after changing workflows or schema, not for a frontend-only update. See [deployment notes](cloudgate/DEPLOYMENT-NOTES.md).
+New installations use `.template/workflow-template.json`, `.template/schema.sql` and sandbox-only sample data. Run `npm run cloudgate:package` after changing workflows or schema. See [SQL Server installation and verification](../SQL-SERVER-REWRITE.md).
 
 Paid courses require Cloudgate Wallet configuration. Notification and reconciliation workers retain their server-only scheduling. Certificates record completion, not external accreditation.
 
+The catalogue reads published courses and their current releases. Private workflows support up to 20,000 non-audit entities per snapshot. The workspace requests the latest 50 activity entries. See [activity pagination and snapshot limits](../SQL-SERVER-REWRITE.md#catalogue-and-workspace-queries).
+
 ## Local preview and checks
 
-Run `npm run dev:api` and `npm run dev:preview` in separate terminals, then open `http://localhost:3004`. The loopback simulator uses `a dedicated SQL Server development database`, test identities, simulated payments and no outbound email. It also provides development-only adapters for SDK profile, appearance and media. Other platform features require a connected tenant. Preview appearance changes are in memory and reset on reload.
+Install the [local SQL Server requirements](../README.md#local-requirements) and set `CLOUDGATE_LOCAL_SQLSERVER` to the ODBC connection string for a dedicated Academy development database. Run `npm run dev:api` and `npm run dev:preview` in separate terminals, then open `http://localhost:3004`. The loopback simulator uses test identities, simulated payments and no outbound email. It also provides development-only adapters for SDK profile, appearance and media. Other platform features require a connected tenant. Preview appearance changes are in memory and reset on reload.
 
 | Command | Checks |
 |---|---|

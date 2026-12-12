@@ -1,29 +1,26 @@
 # Cloudgate Shop
 
-Version 3.0 uses managed Microsoft SQL Server and standard Python workflows. Fresh installation is required; see [runtime, email and development setup](../SQL-SERVER-REWRITE.md).
-
-
-Version 3.0.0 uses `@cloudgatedevs/cloudgate-client-react@0.1.20` for the shared back office and Cloudgate connection. One React application serves the public shop and `/admin`.
+Shop uses `@cloudgatedevs/cloudgate-client-react` 0.3 for the shared back office and Cloudgate connection. One React application serves the public shop and `/admin`. Shop workflows run on managed SQL Server. Upgrading from the SQLite release requires a fresh installation. See [runtime, email and development setup](../SQL-SERVER-REWRITE.md).
 
 ## Responsibilities
 
 The SDK supplies sign-in, session refresh, profiles, users and roles, appearance and themes, media, analytics, workflow logs, email settings, payments administration, notifications and developer tools. Those pages and their copied clients have been removed from Shop.
 
-Shop retains its storefront, catalogue and product variants, cart, hosted Wallet checkout and payment returns, customer order history, commerce dashboard, products, categories, stock, orders and refunds, customers, Markdown content pages and contact messages. Version 3.0 replaces the workflow runtime and database schema. Business settings live at `/admin/business`; `/admin/settings` controls the public website through the SDK.
+Shop retains its storefront, catalogue and product variants, cart, hosted Wallet checkout and payment returns, customer order history, commerce dashboard, products, categories, stock, orders and refunds, customers, Markdown content pages and contact messages. Business settings live at `/admin/business`. `/admin/settings` controls the public website through the SDK.
 
 ## Development and builds
 
+Use the Node.js version listed in the [local requirements](../README.md#local-requirements).
+
 ```sh
-npm install
+npm ci
 npm run dev         # http://127.0.0.1:3000 and /admin
 npm run dev:sdk     # same app, using the local client-react SDK source
 npm run build:dev   # development build with source maps for sandbox rollouts
 npm run build       # minified production build
-npm test
-npm run test:ui
 ```
 
-`npm run dev:sdk` uses `../../client-react` (normally `D:/repos/GitHub/client-react`).
+`npm run dev:sdk` uses `../../client-react` by default, resolved from the Shop directory.
 Run `npm install` in that SDK checkout once, then SDK JS, JSX and CSS edits update through Vite
 without rebuilding, packing or reinstalling the SDK. Shop's theme and development env files still apply.
 Stop any existing Shop dev server before starting this command; both use port 3000.
@@ -35,7 +32,7 @@ after changing dependencies or Tailwind configuration.
 
 Copy `.env.example` to `.env` for manual setup and replace its placeholders. The App Store fills these values during installation. In particular, `VITE_CLOUDGATE_WEB_APP_ID` must be the Shop website ID, not the tenant or workflow controller ID. It scopes native appearance, website settings, media and developer tools. Restart Vite after changing environment values.
 
-`VITE_CLOUDGATE_API_URL`, `VITE_CLOUDGATE_API_ENV` (`sbx` or `prod`) and `VITE_CLOUDGATE_API_PROJECT` compose the workflow base URL. The controller defaults to `shop`. The build mode controls Vite optimisation; the injected API environment selects sandbox or production services. `VITE_IDP_BASE_URL`, `VITE_IDP_API_URL` and `VITE_IDP_TENANCY_NAME` configure hosted login and native APIs. Private actions use the app API proxy with server-held credentials.
+Set `VITE_CLOUDGATE_API_URL` to the workflow gateway origin. `VITE_CLOUDGATE_API_ENV` selects `sbx` or `prod`, and `VITE_CLOUDGATE_API_PROJECT` selects the controller path, which defaults to `shop`. `VITE_IDP_BASE_URL`, `VITE_IDP_API_URL` and `VITE_IDP_TENANCY_NAME` configure hosted login and native APIs. For private actions, enable the app API proxy for the selected environment and grant the required IdP workflow permissions. Gateway signing credentials stay on the server.
 
 Both builds emit `dist/`. Static hosting needs a single SPA fallback to `/index.html`, including `/admin/*`, `/pages/*` and `/checkout/return`. There is no separate `admin.html`. Vite allows Cloudgate preview hosts under `.api.cloudgate.dev`.
 
@@ -55,9 +52,11 @@ Order confirmations, shipping updates and contact forwarding use standard Python
 
 Image editors upload through `cloudgate.files` to `shop/media`; branding uses `shop/branding`. The picker reads both folders. Native SDK media deletion is wrapped with a fresh reference check covering all product images, categories, Markdown pages and appearance images, including full/thumbnail file URL variants. Unverifiable references block deletion. This is an application-side guard, not a server-enforced relationship constraint. It applies to the new SDK folders; existing image URLs continue to render.
 
-Back-office pages subscribe to `shop-events` through the SDK WebSocket helper, using `VITE_CLOUDGATE_WS_USER` and `VITE_CLOUDGATE_WS_PASSWORD`. Events such as `order.paid`, `order.status` and `stock.adjusted` trigger fresh queries. The connection closes when the last subscriber unmounts.
+Back-office pages subscribe to `shop-events` through the SDK WebSocket helper, using `VITE_CLOUDGATE_WS_USER` and `VITE_CLOUDGATE_WS_PASSWORD`. These credentials are included in the browser bundle. Use them only for the WebSocket channel. Events such as `order.paid`, `order.status` and `stock.adjusted` trigger fresh queries. The connection closes when the last subscriber unmounts.
 
 ## Validation
+
+Install the [SQL Server test dependencies](../README.md#local-requirements) before running the suites.
 
 `npm test` runs refund regression tests, real SQL Server catalogue checks, rollout metadata validation and image-reference guard tests. `npm run test:ui` starts temporary loopback servers, executes the actual Shop workflow scripts against a fresh SQL Server database, and simulates native identity, appearance, files, WebSockets and Wallet responses. It checks shared/custom routes, permissions, session refresh, settings, image uploads, public content, guest checkout, stock, customer orders, mobile layouts and theme/access settings. It sends no payments or email. Run `npx playwright install chromium` if the browser runtime is missing.
 

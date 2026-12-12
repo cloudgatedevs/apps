@@ -10,15 +10,16 @@ ROOT=Path(__file__).parent;DATA_DIR=ROOT.parent/'.local';LOCK=threading.RLock()
 IDENTITIES={'admin':dict(Id='1',Role='Admin',IsActive=True,Name='Alex Morgan',Email='alex@example.invalid'),'customer':dict(Id='2',Role='Customer',IsActive=True,Name='Jordan Williams',Email='jordan@example.invalid'),'technician':dict(Id='3',Role='Customer',IsActive=True,Name='Maya Daniels',Email='maya@example.invalid'),'other':dict(Id='6',Role='Customer',IsActive=True,Name='Other customer',Email='other@example.invalid')}
 def connect():return local_sql.connect()
 
-def snapshot(c):return json.loads(c.execute(snapshot_sql()).fetchone()['snapshot'])
+def snapshot(c, request):
+    return json.loads(c.execute(snapshot_sql(request)).fetchone()['snapshot'])
 def run(d,identity=None,internal=False):
     with LOCK,connect() as c:
-        sql,result=plan(snapshot(c),d,identity,internal=internal)
+        sql,result=plan(snapshot(c, d),d,identity,internal=internal)
         try:c.executescript(sql)
         except Exception:c.rollback();raise
         return result
 def state():
-    with connect() as c:return snapshot(c)
+    with connect() as c:return snapshot(c, {})
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
     def send(self,status,value,ctype='application/json'):
@@ -32,7 +33,9 @@ class Handler(BaseHTTPRequestHandler):
             if host not in ('127.0.0.1','localhost') or (origin.hostname and origin.hostname not in ('127.0.0.1','localhost')) or self.headers.get('X-Jobs-Preview')!='1':return self.send(403,dict(error='Local preview only.'))
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<6000000:return self.send(413,dict(error='Request too large.'))
-            d=json.loads(self.rfile.read(size));identity=IDENTITIES.get(self.headers.get('X-Preview-Role',''),{});e=Engine(state(),identity);route=urlsplit(self.path).path
+            d=json.loads(self.rfile.read(size));identity=IDENTITIES.get(self.headers.get('X-Preview-Role',''),{});route=urlsplit(self.path).path
+            if route in ('/api/branding-media', '/api/checkout', '/api/payment-status', '/api/refund', '/api/maintenance'):
+                e = Engine(state(), identity)
             if route=='/api/branding-media':
                 e.admin();op=d.get('op')
                 if op=='upload':result=local_media.upload(DATA_DIR/'media',d['content'],d['name'],d.get('path','jobs/branding'))
