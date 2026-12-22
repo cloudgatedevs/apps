@@ -2,7 +2,7 @@
   "id": "pos",
   "name": "Cloudgate POS",
   "category": "Commerce",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Barcode point of sale with cash and Wallet payments, shifts, inventory, returns and a Cloudgate React SDK back office.",
   "folder": "pos",
   "framework": "React",
@@ -19,7 +19,10 @@
     "barcode",
     "payments",
     "wallet",
-    "idp"
+    "idp",
+    "pwa",
+    "web-push",
+    "notifications"
   ],
   "features": [
     "Camera and USB barcode scanning at the till and when capturing inventory",
@@ -27,7 +30,8 @@
     "Shifts with opening float, cash in/out and Z reports; parked sales and returns",
     "Inventory with goods-received notes, stock takes, ledger and label printing",
     "Authenticated cashier till with independently authorised retail administration",
-    "Cloudgate React SDK for authentication, profile, users, roles, media, appearance, themes, analytics, workflow logs and developer tools"
+    "Cloudgate React SDK for authentication, profile, users, roles, media, appearance, themes, analytics, workflow logs and developer tools",
+    "Signed-in inbox with optional Web Push alerts on supported browsers"
   ],
   "requirements": [
     "wallet",

@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      APPS: booking courses events jobs pos shop
+      APPS: booking courses events jobs pos shop field-notes
     defaults:
       run:
         shell: bash
@@ -97,6 +97,9 @@ jobs:
           for app in $APPS; do
             npm --prefix "$app" run test:ui
           done
+
+      - name: Check Web Push in each standalone app
+        run: node tests/web-push.browser.mjs
 
       - name: Remove the SQL Server container
         if: always()

@@ -8,6 +8,11 @@ import { cloudgate } from './platform';
 import { retailRoutes } from './admin/routes';
 import { NAV } from './admin/components/navConfig';
 import metadata from '../template.json';
+import { InboxPage, inboxNavigation } from './Inbox';
+import { installBrowserAlerts } from './webPush';
+
+installBrowserAlerts(cloudgate);
+const navigation = [...NAV, inboxNavigation];
 const Till = lazy(() => import('./pos/App').then(module => ({ default: module.App })));
 const PayDone = lazy(() => import('./pos/pages/PayDone').then(module => ({ default: module.PayDone })));
 
@@ -19,11 +24,15 @@ export function App() {
         {/* Customers return from Wallet on their own phone, without a cashier session. */}
         <Route path="/pay/done" element={<div className="pos-ui"><PayDone kind="done" /></div>} />
         <Route path="/pay/cancel" element={<div className="pos-ui"><PayDone kind="cancel" /></div>} />
-        <Route path="*" element={<CloudgateBackoffice client={cloudgate} metadata={metadata} navigation={NAV}
+        <Route path="*" element={<CloudgateBackoffice client={cloudgate} metadata={metadata} navigation={navigation}
           basePath="/admin" fallback="/" publicHome={<Till />}
           publicRoutes={<>
+            <Route path="/account/inbox" element={<InboxPage />} />
             {['sales','returns','shift'].map(path => <Route key={path} path={'/' + path} element={<Till screen={path} />} />)}
-          </>}>{retailRoutes}</CloudgateBackoffice>} />
+          </>}>
+            <Route path="inbox" element={<InboxPage admin />} />
+            {retailRoutes}
+        </CloudgateBackoffice>} />
       </Routes></Suspense>
     </ConfirmProvider></TooltipProvider>
   </BrowserRouter>;

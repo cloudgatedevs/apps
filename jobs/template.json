@@ -2,7 +2,7 @@
   "id": "jobs",
   "name": "Cloudgate Jobs",
   "category": "Field Service",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Service requests, quotes, scheduled job visits, invoices and customer payments with a shared Cloudgate React back office.",
   "folder": "jobs",
   "framework": "React",
@@ -17,7 +17,10 @@
     "quotes",
     "invoices",
     "wallet",
-    "idp"
+    "idp",
+    "pwa",
+    "web-push",
+    "notifications"
   ],
   "features": [
     "Responsive public business website, authenticated customer portal and separate back office",
@@ -28,7 +31,8 @@
     "Private request and job photos with record-level access checks and staff-controlled visibility",
     "Recurring job generation, reminder outbox and scheduled payment, refund and email workers",
     "Owner, office and assigned-technician access, customer ownership and activity history",
-    "Shared Cloudgate React SDK for authentication, profile, users, roles, media, branding, themes, analytics, logs and developer tools"
+    "Shared Cloudgate React SDK for authentication, profile, users, roles, media, branding, themes, analytics, logs and developer tools",
+    "Signed-in inbox with optional Web Push alerts on supported browsers"
   ],
   "requirements": [
     "wallet",

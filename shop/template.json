@@ -2,7 +2,7 @@
   "id": "shop",
   "name": "Cloudgate Shop",
   "category": "Commerce",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Online storefront, variants, stock, hosted Wallet checkout, order tracking and commerce management with a shared Cloudgate React SDK back office.",
   "folder": "shop",
   "framework": "React",
@@ -18,14 +18,18 @@
     "shop",
     "payments",
     "wallet",
-    "idp"
+    "idp",
+    "pwa",
+    "web-push",
+    "notifications"
   ],
   "features": [
     "Card payments through Cloudgate Wallet, sandbox and production",
     "Products with variants, images, stock ledger and low-stock alerts",
     "Orders with shipping, tracking, refunds and customer emails",
     "Editable store pages, contact messages, newsletter and storefront content",
-    "Cloudgate React SDK for authentication, profile, users, roles, media, appearance, themes, analytics, workflow logs and developer tools"
+    "Cloudgate React SDK for authentication, profile, users, roles, media, appearance, themes, analytics, workflow logs and developer tools",
+    "Signed-in inbox with optional Web Push alerts on supported browsers"
   ],
   "requirements": [
     "wallet",

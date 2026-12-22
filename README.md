@@ -13,8 +13,22 @@ accepted terms, imports the app's workflows and databases, builds the app and pu
 | [Cloudgate Jobs](./jobs/) | [`jobs/`](./jobs/) | Service requests, quotes, job visits, invoices and a customer/staff workspace with custom branding and media. [Live app](https://jobs.app.cloudgate.dev/). | Wallet, IdP |
 | [Cloudgate Academy](./courses/) | [`courses/`](./courses/) | Courses, assessments, certificates and a premium learner portal with an instructor/admin back office. [Live app](https://academy.app.cloudgate.dev/). | Wallet, IdP |
 | [Cloudgate Events](./events/) | [`events/`](./events/) | Event discovery, ticket sales, QR admission and an organiser workspace with shared Cloudgate services. [Live app](https://events.app.cloudgate.dev/). | Wallet, IdP |
+| [Field Notes](./field-notes/) | [`field-notes/`](./field-notes/) | Illustrated reading prompts, saved favourites, an inbox and optional Web Push. | IdP |
 
 An app only appears in the store once it is listed in [`apps.json`](./apps.json).
+
+## Inbox and Web Push
+
+All seven apps include an authenticated Cloudgate inbox. A reader in Field Notes opens **Profile**. In Shop, Booking, Jobs, Academy and Events, use **Inbox & alerts** from the signed-in orders, account, learning or tickets page. POS has a bell in the till header. Staff can also open **Inbox & alerts** in the back office.
+
+1. Serve the built app from its own HTTPS origin. Serve `/sw.js`, the manifest and icons directly. For local sandbox testing, use a built preview at `http://localhost:<port>` with that origin in the tenant allowlist. The development server skips worker registration.
+2. Enable the Cloudgate Web Push provider for the tenant, environment and exact hostname. The API holds the VAPID private key and supplies its public key to the signed-in app. Never include signing material in Vite variables. The inbox remains usable without a configured provider.
+3. Sign in with a sandbox account, select **Turn on alerts** and grant permission. On iPhone or iPad, launch the Home Screen app first. Close the app tab and send an inbox message to that user through **App Notifications** in the matching sandbox.
+4. The alert shows generic text. Open it to read the message in the authenticated inbox. Verify **Turn off alerts** and sign-out. Enabling alerts again requires explicit consent.
+
+A message can reach several opted-in apps for the same tenant, environment and user. Domain events only send alerts when the corresponding workflow sends a Cloudgate IdP notification.
+
+Cloudgate extracts a single app directory per installation. Edit the shared React SDK integration in Shop, then run `node tools/sync-web-push.mjs` from the repo root to update POS, Booking, Jobs, Academy and Events. The catalogue tests check parity. Run `node tests/web-push.browser.mjs` after installing app dependencies and Playwright Chromium. Field Notes uses the customer template SDK and has its own browser checks.
 
 ## Anatomy of an app
 
@@ -81,11 +95,13 @@ This contract requires the backend release supporting `appSettings`; older serve
 
 ### Workflow access
 
-The apps use `@cloudgatedevs/cloudgate-client-react` 0.3 and IdP permission gates. The browser sends its IdP bearer token to the app API proxy for private actions. The proxy holds the gateway signing key on the server. See [workflow access and upgrade steps](./WORKFLOW-ACCESS.md).
+Field Notes uses built-in IdP services and ships an empty workflow project list. It has no custom controller, database, payment or workflow signing requirements. The installer still checks the tenant’s API key validation setting.
+
+The six workflow apps use `@cloudgatedevs/cloudgate-client-react` 0.3 and IdP permission gates. The browser sends its IdP bearer token to the app API proxy for private actions. The proxy holds the gateway signing key on the server. See [workflow access and upgrade steps](./WORKFLOW-ACCESS.md).
 
 ### Environment files
 
-Each rollout renders **`.env.development`** for sandbox (`sbx`) or **`.env.production`** for production (`prod`) from `.env.example`, preserving the other environment's file. The sandbox `build:dev` script uses Vite's development mode. The production `build` script uses production mode. Keep the web app ID, gateway slot and controller path aligned in each file. For a connected local run, enable the app API proxy for the selected environment and use its web app ID and [tenant origin settings](./WORKFLOW-ACCESS.md#installation-and-upgrade-order).
+Each rollout renders **`.env.development`** for sandbox (`sbx`) or **`.env.production`** for production (`prod`) from `.env.example`, preserving the other environment's file. The sandbox `build:dev` script uses Vite's development mode. The production `build` script uses production mode. Keep the web app ID, gateway slot and controller path aligned in each file. For a connected local run of a workflow app, enable the app API proxy for the selected environment and use its web app ID and [tenant origin settings](./WORKFLOW-ACCESS.md#installation-and-upgrade-order).
 
 ### `.env.example` placeholders
 
@@ -97,7 +113,7 @@ Use Node.js 20.19 or newer in the 20.x line, or Node.js 22.12 or newer. Run `npm
 
 ## Packaging an app
 
-From the app folder, regenerate the installation bundle after changing workflow sources or schema.
+For apps with custom workflows, regenerate the installation bundle from the app folder after changing workflow sources or schema.
 
 ```bash
 npm run cloudgate:package

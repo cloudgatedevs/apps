@@ -51,7 +51,7 @@ const OrderList = () => {
   const total = res.data?.total ?? 0;
   return (
     <div className="container-x flex flex-col gap-6 py-8">
-      <div className="flex flex-col gap-2"><Breadcrumb items={[['Your orders']]} /><h1 className="font-display text-3xl tracking-tight">Your orders</h1></div>
+      <div className="flex flex-col gap-2"><Breadcrumb items={[['Your orders']]} /><div className="flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-3xl tracking-tight">Your orders</h1><Link to="/account/inbox" className="btn-ghost">Inbox &amp; alerts</Link></div></div>
       {res.error ? <p className="text-sm text-red-600">{errorMessage(res.error)}</p> : null}
       {res.loading ? <div className="card px-4"><SkeletonLines count={3} /></div> : items.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 p-12 text-center">

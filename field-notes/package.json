@@ -1,0 +1,30 @@
+{
+  "name": "cloudgate-field-notes",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:dev": "vite build --mode development",
+    "preview": "vite preview",
+    "test": "node --test tests/installation.test.mjs",
+    "test:ui": "node tests/browser.mjs",
+    "banner": "node scripts/banner.mjs"
+  },
+  "dependencies": {
+    "@cloudgatedevs/cloudgate-app": "^0.2.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "motion": "^14.14.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.3",
+    "autoprefixer": "^10.4.20",
+    "playwright": "^1.47.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.14",
+    "vite": "^5.4.11"
+  }
+}

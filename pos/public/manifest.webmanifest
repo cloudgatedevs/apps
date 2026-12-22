@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Cloudgate POS",
+  "short_name": "POS",
+  "description": "Manage sales, receipts, stock and shifts at the till.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "icons": [
+    { "src": "/push-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/push-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

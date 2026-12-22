@@ -4,7 +4,7 @@
       "id": "shop",
       "name": "Cloudgate Shop",
       "category": "Commerce",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "description": "Online storefront, variants, stock, hosted Wallet checkout, order tracking and commerce management with a shared Cloudgate React SDK back office.",
       "folder": "shop",
       "framework": "React",
@@ -20,14 +20,18 @@
         "shop",
         "payments",
         "wallet",
-        "idp"
+        "idp",
+        "pwa",
+        "web-push",
+        "notifications"
       ],
       "features": [
         "Card payments through Cloudgate Wallet, sandbox and production",
         "Products with variants, images, stock ledger and low-stock alerts",
         "Orders with shipping, tracking, refunds and customer emails",
         "Editable store pages, contact messages, newsletter and storefront content",
-        "Cloudgate React SDK for authentication, profile, users, roles, media, appearance, themes, analytics, workflow logs and developer tools"
+        "Cloudgate React SDK for authentication, profile, users, roles, media, appearance, themes, analytics, workflow logs and developer tools",
+        "Signed-in inbox with optional Web Push alerts on supported browsers"
       ],
       "requirements": [
         "wallet",
@@ -316,7 +320,7 @@
       "id": "pos",
       "name": "Cloudgate POS",
       "category": "Commerce",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "description": "Barcode point of sale with cash and Wallet payments, shifts, inventory, returns and a Cloudgate React SDK back office.",
       "folder": "pos",
       "framework": "React",
@@ -333,7 +337,10 @@
         "barcode",
         "payments",
         "wallet",
-        "idp"
+        "idp",
+        "pwa",
+        "web-push",
+        "notifications"
       ],
       "features": [
         "Camera and USB barcode scanning at the till and when capturing inventory",
@@ -341,7 +348,8 @@
         "Shifts with opening float, cash in/out and Z reports; parked sales and returns",
         "Inventory with goods-received notes, stock takes, ledger and label printing",
         "Authenticated cashier till with independently authorised retail administration",
-        "Cloudgate React SDK for authentication, profile, users, roles, media, appearance, themes, analytics, workflow logs and developer tools"
+        "Cloudgate React SDK for authentication, profile, users, roles, media, appearance, themes, analytics, workflow logs and developer tools",
+        "Signed-in inbox with optional Web Push alerts on supported browsers"
       ],
       "requirements": [
         "wallet",
@@ -606,7 +614,7 @@
       "id": "booking",
       "name": "Cloudgate Booking",
       "category": "Appointments",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "description": "A booking site with service discovery, appointments, staff, resources, availability, payments and customer accounts, built on the shared Cloudgate React back office.",
       "folder": "booking",
       "framework": "React",
@@ -622,7 +630,10 @@
         "salon",
         "payments",
         "wallet",
-        "idp"
+        "idp",
+        "pwa",
+        "web-push",
+        "notifications"
       ],
       "features": [
         "Shared Cloudgate React SDK for the back office, permissions, profile, users, media, appearance, analytics, logs and developer tools",
@@ -640,8 +651,9 @@
         "Self-service rescheduling, cancellation, booking access links and calendar downloads",
         "Back office calendar, clients, staff hours, resources, waitlist, promotions and reports",
         "Email outbox and scheduled reminders; payment recovery and protected refunds",
-        "Logs page in the back office: this business\u2019s workflow calls, timings and errors, read from Cloudgate",
-        "Website analytics in the back office: views, sessions, visitors, pages, countries, traffic sources and devices from Cloudgate Web App Insights"
+        "Logs page in the back office: this business’s workflow calls, timings and errors, read from Cloudgate",
+        "Website analytics in the back office: views, sessions, visitors, pages, countries, traffic sources and devices from Cloudgate Web App Insights",
+        "Signed-in inbox with optional Web Push alerts on supported browsers"
       ],
       "requirements": [
         "wallet",
@@ -796,7 +808,7 @@
       "id": "jobs",
       "name": "Cloudgate Jobs",
       "category": "Field Service",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "description": "Service requests, quotes, scheduled job visits, invoices and customer payments with a shared Cloudgate React back office.",
       "folder": "jobs",
       "framework": "React",
@@ -811,7 +823,10 @@
         "quotes",
         "invoices",
         "wallet",
-        "idp"
+        "idp",
+        "pwa",
+        "web-push",
+        "notifications"
       ],
       "features": [
         "Responsive public business website, authenticated customer portal and separate back office",
@@ -822,7 +837,8 @@
         "Private request and job photos with record-level access checks and staff-controlled visibility",
         "Recurring job generation, reminder outbox and scheduled payment, refund and email workers",
         "Owner, office and assigned-technician access, customer ownership and activity history",
-        "Shared Cloudgate React SDK for authentication, profile, users, roles, media, branding, themes, analytics, logs and developer tools"
+        "Shared Cloudgate React SDK for authentication, profile, users, roles, media, branding, themes, analytics, logs and developer tools",
+        "Signed-in inbox with optional Web Push alerts on supported browsers"
       ],
       "requirements": [
         "wallet",
@@ -1073,7 +1089,7 @@
       "id": "courses",
       "name": "Cloudgate Academy",
       "category": "Education",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "description": "A learning academy with courses, enrolments, assessments, certificates and instructor tools, built on the shared Cloudgate React back office.",
       "folder": "courses",
       "framework": "React",
@@ -1087,7 +1103,10 @@
         "training",
         "learning",
         "wallet",
-        "idp"
+        "idp",
+        "pwa",
+        "web-push",
+        "notifications"
       ],
       "features": [
         "Shared Cloudgate React SDK for authentication, profile, users, roles, media, branding, themes, analytics, logs and developer tools",
@@ -1095,7 +1114,8 @@
         "Course authoring, ordered modules and lessons, preview lessons and publication validation",
         "Free and paid enrolments with verified Cloudgate Wallet checkout and refunds",
         "Lesson progress, quizzes with server-side scoring, attempt limits and certificates",
-        "Instructor assignments, live training sessions, attendance and learner discussions"
+        "Instructor assignments, live training sessions, attendance and learner discussions",
+        "Signed-in inbox with optional Web Push alerts on supported browsers"
       ],
       "requirements": [
         "wallet",
@@ -1299,7 +1319,7 @@
       "id": "events",
       "name": "Cloudgate Events",
       "category": "Events & Ticketing",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "description": "Event discovery, ticket sales, QR admission and an organiser workspace built on the shared Cloudgate React back office.",
       "folder": "events",
       "framework": "React",
@@ -1311,7 +1331,10 @@
         "react",
         "events",
         "tickets",
-        "check-in"
+        "check-in",
+        "pwa",
+        "web-push",
+        "notifications"
       ],
       "features": [
         "Event discovery and detailed event pages",
@@ -1319,7 +1342,8 @@
         "Wallet checkout and verified ticket issuance",
         "QR tickets and mobile check-in",
         "Attendee management, refunds and reports",
-        "Shared Cloudgate React SDK for authentication, profile, users, roles, media, branding, themes, analytics, logs and developer tools"
+        "Shared Cloudgate React SDK for authentication, profile, users, roles, media, branding, themes, analytics, logs and developer tools",
+        "Signed-in inbox with optional Web Push alerts on supported browsers"
       ],
       "requirements": [
         "wallet",
@@ -1526,6 +1550,81 @@
             "scheduled": false
           }
         ]
+      }
+    },
+    {
+      "id": "field-notes",
+      "name": "Field Notes",
+      "category": "Lifestyle",
+      "version": "1.0.0",
+      "description": "A mobile reading app with illustrated walks, listening exercises and sketch prompts. Save a favourite or set a reading reminder.",
+      "folder": "field-notes",
+      "framework": "React",
+      "devCommand": "npm install && npm run dev",
+      "devPort": 3011,
+      "thumbnail": "https://raw.githubusercontent.com/cloudgatedevs/apps/main/field-notes/banner.png",
+      "adminPath": "/backoffice",
+      "tags": [
+        "react",
+        "mobile",
+        "pwa",
+        "reading",
+        "web-push",
+        "notifications",
+        "idp"
+      ],
+      "features": [
+        "Three illustrated prompts with light and dark themes",
+        "Browser bookmarks and in-app reminders while the tab is open",
+        "Signed-in inbox and optional Web Push alerts",
+        "Home Screen installation and offline fallback"
+      ],
+      "requirements": [
+        "idp"
+      ],
+      "environments": [
+        "sandbox",
+        "production"
+      ],
+      "terms": {
+        "version": "1",
+        "url": "https://cloudgate.dev/terms",
+        "summary": [
+          "Bookmarks and theme preferences stay in the current browser.",
+          "Browser alerts require a configured HTTPS host and each reader’s consent."
+        ]
+      },
+      "compliance": [
+        {
+          "key": "sandbox-notice",
+          "environment": "sandbox",
+          "label": "Sandbox testing",
+          "text": "I will use test accounts and sample messages in this environment."
+        },
+        {
+          "key": "field-notes-sandbox-tested",
+          "environment": "production",
+          "label": "Sandbox reviewed",
+          "text": "I have checked reader sign-in and inbox access in the sandbox."
+        }
+      ],
+      "build": {
+        "installCommand": "npm ci",
+        "buildCommand": "npm run build",
+        "devBuildCommand": "npm run build:dev",
+        "outputDir": "dist"
+      },
+      "workflows": {
+        "projectPath": "",
+        "file": ".template/workflow-template.json",
+        "schema": "",
+        "sampleData": ""
+      },
+      "appSettings": {
+        "app_tagline": "A little time outside",
+        "app_description": "Illustrated prompts for walks, quiet pauses and sketches.",
+        "enable_public_website": "true",
+        "require_public_website_login": "false"
       }
     }
   ]

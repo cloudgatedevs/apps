@@ -1,0 +1,23 @@
+/* Motion for page/reveal transitions; native dialog keeps browser focus behavior. */
+.template-modal { margin: auto; padding: 0; width: calc(100% - 32px); max-height: calc(100dvh - 48px); border: 1px solid #e4e8ee; border-radius: 16px; color: #19212d; background: #fff; box-shadow: 0 24px 80px #18202c2e; overflow: auto; overscroll-behavior: contain; font-family: Manrope, sans-serif; }
+.template-modal::backdrop { background: #18202c66; }
+.modal-close { position: absolute; z-index: 2; right: 12px; top: 12px; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: #fffffff0; color: #19212d; cursor: pointer; transition: background .16s; }
+.modal-close:hover { background: #f0f2f5; }
+@keyframes template-modal-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes template-modal-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(.99); } }
+@keyframes template-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes template-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .template-modal[open] { animation: template-modal-in .24s cubic-bezier(.22,1,.36,1) both; }
+  .template-modal[open]::backdrop { animation: template-backdrop-in .2s both; }
+  .template-modal[data-closing=true] { animation: template-modal-out .18s ease-in both; }
+  .template-modal[data-closing=true]::backdrop { animation: template-backdrop-out .18s both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .customer-app *, .studio-site *, .template-modal, .template-modal *, .template-modal::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (max-width: 640px) {
+  .template-modal { max-height: calc(100dvh - 24px); border-radius: 14px; }
+  .modal-close { width: 40px; height: 40px; right: 6px; top: 6px; }
+}

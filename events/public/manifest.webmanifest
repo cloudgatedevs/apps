@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Cloudgate Events",
+  "short_name": "Events",
+  "description": "Find events, book tickets and check in at the door.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#171916",
+  "background_color": "#171916",
+  "icons": [
+    { "src": "/push-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/push-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

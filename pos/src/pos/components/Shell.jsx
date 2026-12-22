@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Clock, LogOut, UserRound, Receipt, RotateCcw, Settings, ShoppingCart, Wifi, WifiOff } from 'lucide-react';
+import { Bell, Clock, LogOut, UserRound, Receipt, RotateCcw, Settings, ShoppingCart, Wifi, WifiOff } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { useAuthContext, getProfileDisplayName } from '@/shared/auth';
 import { Tooltip } from '@/shared/ui/menus';
@@ -74,6 +74,7 @@ const Shell = ({ children }) => {
               <a href="/admin" aria-label="Back office" className="grid h-9 w-9 place-items-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white"><Settings className="h-4 w-4" /></a>
             </Tooltip>
           ) : null}
+          <Tooltip text="Inbox &amp; alerts"><NavLink to="/account/inbox" aria-label="Inbox &amp; alerts" className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/10"><Bell className="h-4 w-4" /></NavLink></Tooltip>
           <Tooltip text="My profile"><NavLink to="/account/profile" aria-label="My profile" className="grid h-9 w-9 place-items-center rounded-lg text-white/80 hover:bg-white/10"><UserRound className="h-4 w-4" /></NavLink></Tooltip>
           <Tooltip text="Sign out">
             <button type="button" onClick={() => logout(true)} aria-label="Sign out" className="grid h-9 w-9 place-items-center rounded-lg text-white/80 transition hover:bg-white/10 hover:text-white"><LogOut className="h-4 w-4" /></button>

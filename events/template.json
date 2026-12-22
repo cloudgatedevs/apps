@@ -2,7 +2,7 @@
   "id": "events",
   "name": "Cloudgate Events",
   "category": "Events & Ticketing",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Event discovery, ticket sales, QR admission and an organiser workspace built on the shared Cloudgate React back office.",
   "folder": "events",
   "framework": "React",
@@ -14,7 +14,10 @@
     "react",
     "events",
     "tickets",
-    "check-in"
+    "check-in",
+    "pwa",
+    "web-push",
+    "notifications"
   ],
   "features": [
     "Event discovery and detailed event pages",
@@ -22,7 +25,8 @@
     "Wallet checkout and verified ticket issuance",
     "QR tickets and mobile check-in",
     "Attendee management, refunds and reports",
-    "Shared Cloudgate React SDK for authentication, profile, users, roles, media, branding, themes, analytics, logs and developer tools"
+    "Shared Cloudgate React SDK for authentication, profile, users, roles, media, branding, themes, analytics, logs and developer tools",
+    "Signed-in inbox with optional Web Push alerts on supported browsers"
   ],
   "requirements": [
     "wallet",

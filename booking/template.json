@@ -2,7 +2,7 @@
   "id": "booking",
   "name": "Cloudgate Booking",
   "category": "Appointments",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "A booking site with service discovery, appointments, staff, resources, availability, payments and customer accounts, built on the shared Cloudgate React back office.",
   "folder": "booking",
   "framework": "React",
@@ -18,7 +18,10 @@
     "salon",
     "payments",
     "wallet",
-    "idp"
+    "idp",
+    "pwa",
+    "web-push",
+    "notifications"
   ],
   "features": [
     "Shared Cloudgate React SDK for the back office, permissions, profile, users, media, appearance, analytics, logs and developer tools",
@@ -36,8 +39,9 @@
     "Self-service rescheduling, cancellation, booking access links and calendar downloads",
     "Back office calendar, clients, staff hours, resources, waitlist, promotions and reports",
     "Email outbox and scheduled reminders; payment recovery and protected refunds",
-    "Logs page in the back office: this business\u2019s workflow calls, timings and errors, read from Cloudgate",
-    "Website analytics in the back office: views, sessions, visitors, pages, countries, traffic sources and devices from Cloudgate Web App Insights"
+    "Logs page in the back office: this business’s workflow calls, timings and errors, read from Cloudgate",
+    "Website analytics in the back office: views, sessions, visitors, pages, countries, traffic sources and devices from Cloudgate Web App Insights",
+    "Signed-in inbox with optional Web Push alerts on supported browsers"
   ],
   "requirements": [
     "wallet",

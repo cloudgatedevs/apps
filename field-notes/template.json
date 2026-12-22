@@ -1,0 +1,75 @@
+{
+  "id": "field-notes",
+  "name": "Field Notes",
+  "category": "Lifestyle",
+  "version": "1.0.0",
+  "description": "A mobile reading app with illustrated walks, listening exercises and sketch prompts. Save a favourite or set a reading reminder.",
+  "folder": "field-notes",
+  "framework": "React",
+  "devCommand": "npm install && npm run dev",
+  "devPort": 3011,
+  "thumbnail": "https://raw.githubusercontent.com/cloudgatedevs/apps/main/field-notes/banner.png",
+  "adminPath": "/backoffice",
+  "tags": [
+    "react",
+    "mobile",
+    "pwa",
+    "reading",
+    "web-push",
+    "notifications",
+    "idp"
+  ],
+  "features": [
+    "Three illustrated prompts with light and dark themes",
+    "Browser bookmarks and in-app reminders while the tab is open",
+    "Signed-in inbox and optional Web Push alerts",
+    "Home Screen installation and offline fallback"
+  ],
+  "requirements": [
+    "idp"
+  ],
+  "environments": [
+    "sandbox",
+    "production"
+  ],
+  "terms": {
+    "version": "1",
+    "url": "https://cloudgate.dev/terms",
+    "summary": [
+      "Bookmarks and theme preferences stay in the current browser.",
+      "Browser alerts require a configured HTTPS host and each reader’s consent."
+    ]
+  },
+  "compliance": [
+    {
+      "key": "sandbox-notice",
+      "environment": "sandbox",
+      "label": "Sandbox testing",
+      "text": "I will use test accounts and sample messages in this environment."
+    },
+    {
+      "key": "field-notes-sandbox-tested",
+      "environment": "production",
+      "label": "Sandbox reviewed",
+      "text": "I have checked reader sign-in and inbox access in the sandbox."
+    }
+  ],
+  "build": {
+    "installCommand": "npm ci",
+    "buildCommand": "npm run build",
+    "devBuildCommand": "npm run build:dev",
+    "outputDir": "dist"
+  },
+  "workflows": {
+    "projectPath": "",
+    "file": ".template/workflow-template.json",
+    "schema": "",
+    "sampleData": ""
+  },
+  "appSettings": {
+    "app_tagline": "A little time outside",
+    "app_description": "Illustrated prompts for walks, quiet pauses and sketches.",
+    "enable_public_website": "true",
+    "require_public_website_login": "false"
+  }
+}

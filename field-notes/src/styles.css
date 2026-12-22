@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face { font-family: 'DM Sans'; src: url('/fonts/dmsans.ttf'); font-display: swap; }
+@font-face { font-family: Editorial; src: url('/fonts/dmserifdisplay.ttf'); font-display: swap; }
+.customer-app {
+  --paper: #faf8f1; --ink: #173931; --text: #4d615c; --line: #dcded4; --tint: #e5eee5;
+  min-height: 100dvh; background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif;
+  padding: env(safe-area-inset-top) 0 calc(100px + env(safe-area-inset-bottom));
+}
+.customer-app[data-dark=true] {
+  --paper: #172725; --ink: #f7f3df; --text: #c7d6d2; --line: #3f504e; --tint: #2e4943;
+}
+.customer-app :focus-visible { outline: 3px solid #13897b; outline-offset: 3px; }
+.skip { position: fixed; top: -100px; z-index: 10; background: var(--paper); padding: 12px; }
+.skip:focus { top: 0; }
+.customer-app > :is(header,main,footer) { width: min(1160px, 90%); margin: auto; }
+.customer-app > header, .brand, .round, .bottom-nav, .bottom-nav a, .cloudgate-access, .action, .read, .ui-button, .install-card button, .inbox-alerts h3 {
+  display: flex; align-items: center; gap: 8px;
+}
+.customer-app > header { height: 76px; gap: 2px; border-bottom: 1px solid var(--line); }
+.brand, .title, .reader h2, .customer-app main h2 { font: 400 26px/1.15 Editorial, Georgia, serif; letter-spacing: -.025em; }
+.brand { margin-right: auto; font-size: clamp(22px, 6.5vw, 32px); }
+.round, .modal-close { width: 44px; height: 44px; justify-content: center; border-radius: 50%; flex-shrink: 0; }
+.round:hover, .round[aria-pressed=true], .bottom-nav a[aria-current] { background: var(--tint); color: var(--ink); }
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; width: 100%; z-index: 5; padding: 8px 4% calc(8px + env(safe-area-inset-bottom));
+  background: var(--paper); border-top: 1px solid var(--line); color: var(--text);
+}
+.bottom-nav a { flex: 1; justify-content: center; flex-direction: column; gap: 3px; font-size: 13px; font-weight: 650; padding: 6px; border-radius: 16px; }
+.has-owner .bottom-nav { bottom: calc(52px + env(safe-area-inset-bottom)); padding-bottom: 8px; }
+.customer-app.has-owner { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
+.customer-app > main { padding-block: 22px 36px; outline: none; }
+.title { font-size: 38px; margin-bottom: 12px; }
+.title + p { margin-bottom: 24px; }
+.customer-app main p, .reader p { color: var(--text); line-height: 1.6; }
+.shelf article { position: relative; display: grid; align-items: center; grid-template-columns: 1fr auto; gap: 10px; }
+.shelf .small { grid-template-columns: 23% 1fr auto; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+.shelf .round { position: relative; }
+.landscape { display: block; width: 100%; aspect-ratio: 5/3; }
+.shelf .landscape { border-radius: 16px; }
+.feature .landscape, .feature p, .read { grid-column: 1/-1; }
+.feature .landscape { margin-bottom: 5px; }
+.small .landscape { aspect-ratio: 1; border-radius: 12px; }
+.kicker { font-size: 11px; font-weight: 750; letter-spacing: .15em; color: var(--text); text-transform: uppercase; }
+.customer-app main .small h2 { font-size: clamp(20px, 5.7vw, 26px); }
+.customer-app main .feature h2 { font-size: clamp(38px, 5vw, 60px); }
+.summary h2 button { text-align: left; }
+.summary button::after { content: ''; position: absolute; inset: 0; border-radius: 16px; }
+.summary button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.read { font-weight: 700; font-size: 14px; }
+.customer-app > footer { border-top: 1px solid var(--line); padding-top: 10px; }
+.cloudgate-access { font-size: 13px; color: var(--text); min-height: 44px; width: fit-content; }
+.customer-app .template-modal { max-width: 590px; color: var(--ink); background: var(--paper); border: 0; font-family: inherit; }
+.reader { padding: clamp(22px, 5vw, 40px); }
+.reader h2 { font-size: 36px; margin: 6px 0 18px; }
+#alarm-title { padding-right: 32px; }
+.reader p { margin-top: 12px; font-size: 18px; }
+.action, .ui-button, .install-card button, .notice {
+  background: var(--ink); color: var(--paper); border-radius: 30px; padding: 10px 18px; margin-top: 18px;
+  font-size: 15px; font-weight: 650; min-height: 44px; width: fit-content;
+}
+.notice { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); z-index: 8; }
+.customer-app > main.profile { max-width: 660px; }
+.panel, .customer-inbox, .install-card { padding: 22px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.profile :is(p,time), .panel p { margin-top: 10px; }
+.profile h3 { margin-top: 8px; font-weight: bold; }
+.customer-inbox article span { color: var(--ink); background: var(--tint); }
+.customer-inbox article { padding: 20px 0; border-top: 1px solid var(--line); }
+.inbox-alerts { padding: 14px 18px 20px; margin-top: 20px; border-radius: 16px; background: var(--tint); }
+.ui-button[data-size=icon] { padding: 12px; margin: 0 0 8px; }
+.ui-button:disabled { opacity: .5; cursor: not-allowed; }
+@media (min-width: 760px) {
+  .customer-app > header { height: 100px; }
+  .bottom-nav { position: static; width: auto; padding: 0; border: 0; margin-right: 32px; }
+  .bottom-nav a { flex-direction: row; font-size: 15px; gap: 8px; padding: 12px 20px; border-radius: 40px; }
+  .customer-app > main { padding-block: 44px 58px; }
+  .shelf { display: grid; grid-template-columns: 1.77fr 1fr; gap: 32px 5%; align-items: start; }
+  .shelf .feature { grid-row: span 2; gap: 15px; }
+  .shelf .small { grid-template-columns: 1fr auto; margin: 0; padding: 0; border: 0; }
+  .small .landscape { grid-column: 1/-1; aspect-ratio: 1.85; border-radius: 16px; }
+  .feature p { font-size: 19px; max-width: 54ch; }
+  .read { font-size: 16px; }
+  .kicker { font-size: 12px; }
+}
