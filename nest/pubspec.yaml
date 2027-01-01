@@ -1,0 +1,35 @@
+name: nest
+description: A private Flutter web planner for families using Cloudgate.
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  intl: ^0.20.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/nest/
+    - assets/Outfit-LICENSE.txt
+    - assets/fonts/NestNumerals-LICENSE.txt
+    - assets/fonts/NestHan-LICENSE.txt
+    - assets/fonts/NotoColorEmoji-LICENSE.txt
+  fonts:
+    - family: Outfit
+      fonts:
+        - asset: assets/Outfit.ttf
+    - family: Nest Numerals
+      fonts:
+        - asset: assets/fonts/NestNumerals-Regular.ttf
+    - family: Nest Han
+      fonts:
+        - asset: assets/fonts/NestHan-Regular.woff2
+          weight: 400
+    - family: Noto Color Emoji
+      fonts:
+        - asset: assets/fonts/NotoColorEmoji.woff2

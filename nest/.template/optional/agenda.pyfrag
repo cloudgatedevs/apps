@@ -1,0 +1,19 @@
+route = 'agenda'
+
+def token(value):
+    need(type(value) is str and re.fullmatch('[0-9a-f]{64}', value))
+    return value
+
+def check_route(body):
+    if route == 'agenda':
+        keys(body, ('day',), ('through', 'offset', 'revision'))
+        start = datetime.date.fromisoformat(body['day'])
+        end = datetime.date.fromisoformat(body.get('through', body['day']))
+        need(start.isoformat() == body['day'] and end.isoformat() == body.get('through', body['day']))
+        need(0 <= (end - start).days <= 6)
+        offset = body.get('offset', '0')
+        need(type(offset) is str and re.fullmatch('0|[1-9][0-9]{0,3}', offset))
+        need(int(offset) < 1500 and int(offset) % 25 == 0)
+        need(('revision' in body) == (offset != '0'))
+        return {'op': route, 'start': start.isoformat(), 'end': end.isoformat(), 'offset': int(offset),
+                'revision': token(body['revision']) if offset != '0' else None}

@@ -1,0 +1,33 @@
+import json
+rows = json.loads('${NestRecords}')
+if type(rows) is dict:
+    rows = [rows]
+if len(rows) != 1:
+    raise ValueError('Missing Nest result')
+row = rows[0]
+if row.get('error'):
+    result = {'ok': False, 'error': row['error']}
+elif route == 'household' and row.get('invitationFamily') is not None:
+    result = {'ok': True, 'invitation': {'family': row['invitationFamily'], 'profile': row['invitationProfile']}}
+else:
+    home = None
+    if row.get('plan') is not None:
+        bindings = json.loads(row.get('bindings') or '[]')
+        home = {
+            'householdId': row['householdId'], 'memberCount': int(row['memberCount']),
+            'actorKey': row['actorKey'],
+            'name': row['name'], 'owner': bool(int(row['owner'])),
+            'profileId': row.get('profileId'),
+            'actorNames': {b['key']: b['name'] for b in bindings},
+            'boundProfileIds': [b['profileId'] for b in bindings],
+            'inviteCode': None, 'version': int(row['version']),
+            'plan': json.loads(row['plan'])
+        }
+        if home['owner']:
+            home['inviteCode'] = row.get('inviteCode')
+            home['pendingProfileId'] = row.get('pendingProfileId')
+            home['pendingExpiresAt'] = row.get('pendingExpiresAt')
+    result = {'ok': True, 'household': home}
+    if route == 'household' and home and home['owner'] and row.get('inviteToken'):
+        result['inviteToken'] = row['inviteToken']
+return json.dumps(result, ensure_ascii=False, separators=(',', ':'))

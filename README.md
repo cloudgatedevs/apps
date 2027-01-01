@@ -14,12 +14,13 @@ accepted terms, imports the app's workflows and databases, builds the app and pu
 | [Cloudgate Academy](./courses/) | [`courses/`](./courses/) | Courses, assessments, certificates and a premium learner portal with an instructor/admin back office. [Live app](https://academy.app.cloudgate.dev/). | Wallet, IdP |
 | [Cloudgate Events](./events/) | [`events/`](./events/) | Event discovery, ticket sales, QR admission and an organiser workspace with shared Cloudgate services. [Live app](https://events.app.cloudgate.dev/). | Wallet, IdP |
 | [Field Notes](./field-notes/) | [`field-notes/`](./field-notes/) | Illustrated reading prompts, saved favourites, an inbox and optional Web Push. | IdP |
+| [Nest](./nest/) | [`nest/`](./nest/) | Flutter web family planner with shared calendars, reminders, checklists and study decks. | Sandbox only, IdP, Flutter builder |
 
 An app only appears in the store once it is listed in [`apps.json`](./apps.json).
 
 ## Inbox and Web Push
 
-All seven apps include an authenticated Cloudgate inbox. A reader in Field Notes opens **Profile**. In Shop, Booking, Jobs, Academy and Events, use **Inbox & alerts** from the signed-in orders, account, learning or tickets page. POS has a bell in the till header. Staff can also open **Inbox & alerts** in the back office.
+The seven React apps include an authenticated Cloudgate inbox. A reader in Field Notes opens **Profile**. In Shop, Booking, Jobs, Academy and Events, use **Inbox & alerts** from the signed-in orders, account, learning or tickets page. POS has a bell in the till header. Staff can also open **Inbox & alerts** in the back office.
 
 1. Serve the built app from its own HTTPS origin. Serve `/sw.js`, the manifest and icons directly. For local sandbox testing, use a built preview at `http://localhost:<port>` with that origin in the tenant allowlist. The development server skips worker registration.
 2. Enable the Cloudgate Web Push provider for the tenant, environment and exact hostname. The API holds the VAPID private key and supplies its public key to the signed-in app. Never include signing material in Vite variables. The inbox remains usable without a configured provider.
@@ -97,15 +98,17 @@ This contract requires the backend release supporting `appSettings`; older serve
 
 Field Notes uses built-in IdP services and ships an empty workflow project list. It has no custom controller, database, payment or workflow signing requirements. The installer still checks the tenant’s API key validation setting.
 
-The six workflow apps use `@cloudgatedevs/cloudgate-client-react` 0.3 and IdP permission gates. The browser sends its IdP bearer token to the app API proxy for private actions. The proxy holds the gateway signing key on the server. See [workflow access and upgrade steps](./WORKFLOW-ACCESS.md).
+The six React workflow apps use `@cloudgatedevs/cloudgate-client-react` 0.3 and IdP permission gates. The browser sends its IdP bearer token to the app API proxy for private actions. The proxy holds the gateway signing key on the server. See [workflow access and upgrade steps](./WORKFLOW-ACCESS.md).
+
+Nest uses the core Cloudgate client and a Sandbox proxy scoped to three household routes. It has a family activity feed and foreground reminders. See [Nest setup](./nest/README.md) for its Flutter build and testing instructions.
 
 ### Environment files
 
-Each rollout renders **`.env.development`** for sandbox (`sbx`) or **`.env.production`** for production (`prod`) from `.env.example`, preserving the other environment's file. The sandbox `build:dev` script uses Vite's development mode. The production `build` script uses production mode. Keep the web app ID, gateway slot and controller path aligned in each file. For a connected local run of a workflow app, enable the app API proxy for the selected environment and use its web app ID and [tenant origin settings](./WORKFLOW-ACCESS.md#installation-and-upgrade-order).
+Each rollout renders **`.env.development`** for sandbox (`sbx`) or **`.env.production`** for production (`prod`) from `.env.example`, preserving the other environment's file. For React apps the sandbox `build:dev` script uses Vite's development mode. The production `build` script uses production mode. Keep the web app ID, gateway slot and controller path aligned in each file. For a connected local run of a workflow app, enable the app API proxy for the selected environment and use its web app ID and [tenant origin settings](./WORKFLOW-ACCESS.md#installation-and-upgrade-order).
 
 ### `.env.example` placeholders
 
-All apps use `{{hubUrl}}`, `{{apiUrl}}`, `{{workflowGatewayUrl}}`, `{{tenancyName}}`, `{{environment}}` (`sbx` or `prod`), `{{projectPath}}` (the installed controller path) and `{{webAppId}}` (the selected environment's web app ID). Booking also uses `{{idpReturnUrl}}` for the customer sign-in return. Shop and POS use `{{wsPassword}}` for their browser WebSocket channel. Workflow signing keys belong in the server-side proxy configuration.
+All apps use `{{hubUrl}}`, `{{apiUrl}}`, `{{workflowGatewayUrl}}`, `{{tenancyName}}`, `{{environment}}` (`sbx` or `prod`), `{{projectPath}}` (the installed controller path) and `{{webAppId}}` (the selected environment's web app ID). Nest reads `{{appBaseUrl}}` as its sign-in return origin. Booking also uses `{{idpReturnUrl}}` for the customer sign-in return. Shop and POS use `{{wsPassword}}` for their browser WebSocket channel. Workflow signing keys belong in the server-side proxy configuration.
 
 ## Local requirements
 
@@ -119,7 +122,7 @@ For apps with custom workflows, regenerate the installation bundle from the app 
 npm run cloudgate:package
 ```
 
-The command runs offline. Publish an installation or update separately through the App Store. To refresh the catalogue image, run `npm run banner` with Playwright Chromium installed. The script's source varies by app. For example, with Events running on its standard port, use `npm run banner -- http://localhost:3006/`. The POS script uses a static till mock-up by default.
+The command runs offline. Publish an installation or update separately through the App Store. For React apps, to refresh the catalogue image, run `npm run banner` with Playwright Chromium installed. The script's source varies by app. For example, with Events running on its standard port, use `npm run banner -- http://localhost:3006/`. The POS script uses a static till mock-up by default.
 
 Serve production builds as static files from `build.outputDir` with an `index.html` fallback for app routes.
 

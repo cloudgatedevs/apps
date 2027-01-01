@@ -1,0 +1,17 @@
+route = 'suggest'
+
+def check_route(body):
+    keys(body, ('title', 'day', 'time'), ('place', 'who', 'kind', 'note'))
+    when(body)
+    kind = body.get('kind', 'event')
+    need(kind in ('event', 'task', 'rugby'))
+    return {
+        'who': text(body.get('who', ''), 60),
+        'item': {
+            'title': text(body['title'], 120, True),
+            'day': body['day'], 'time': body['time'],
+            'place': text(body.get('place', ''), 180),
+            'kind': kind, 'done': False, 'source': 'ChatGPT',
+            'note': text(body.get('note', ''), 1500)
+        }
+    }

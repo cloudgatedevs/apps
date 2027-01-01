@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'self'; object-src 'none'; form-action 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data: blob:; img-src 'self' data: blob:; manifest-src 'self'; connect-src 'self' blob: data: __NEST_CONNECT__">
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6541dc">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Plan your family's week together, from school fixtures to packing lists and study cards.">
+  <link rel="icon" type="image/webp" href="nest.webp">
+  <link rel="manifest" href="manifest.json">
+  <title>Nest · Family planner</title>
+  <style>
+    body { margin:0; background:#faf9ff; }
+    #boot {height:100dvh;display:grid;place-content:center;justify-items:center;font:16px system-ui;color:#625879;gap:18px}
+    #boot img {max-width:136px}
+  </style>
+  <script src="vendor/nest.js"></script>
+</head>
+<body>
+  <div id="boot"><img src="nest.webp" alt="Nest"><span>Opening your planner…</span></div>
+  <script src="boot.js"></script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

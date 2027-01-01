@@ -1,0 +1,150 @@
+def checked_household_id(value):
+    need(type(value) is str and re.fullmatch('[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}', value))
+    return value
+
+def check_picture(profile):
+    avatar, photo = profile.get('avatar', ''), profile.get('photo', '')
+    need(type(avatar) is str and type(photo) is str and not (avatar and photo))
+    need(not avatar or re.fullmatch('[a-z][a-z0-9_-]{0,23}', avatar))
+    if not photo:
+        return
+    prefix = 'data:image/jpeg;base64,'
+    need(photo.startswith(prefix))
+    body = photo[len(prefix):]
+    need(0 < len(body) <= 32768)
+    data = base64.b64decode(body, validate=True)
+    need(len(data) <= 24576 and base64.b64encode(data).decode('ascii') == body)
+    need(data.startswith(b'\xff\xd8') and data.endswith(b'\xff\xd9'))
+
+    # Inspect the JPEG frame and scan boundaries without allocating decoded pixels.
+    pos, frame, scans = 2, None, 0
+    quantization, huffman = False, False
+    while pos < len(data):
+        need(data[pos] == 255)
+        while pos < len(data) and data[pos] == 255:
+            pos += 1
+        need(pos < len(data))
+        marker = data[pos]
+        pos += 1
+        if marker == 0xd9:
+            need(pos == len(data) and scans > 0)
+            return
+        need(pos + 2 <= len(data))
+        size = int.from_bytes(data[pos:pos+2], 'big')
+        need(size >= 2 and pos + size <= len(data))
+        segment = data[pos+2:pos+size]
+        pos += size
+        if marker in (0xc0, 0xc1, 0xc2):
+            need(frame is None and len(segment) >= 6 and segment[0] == 8)
+            need(1 <= int.from_bytes(segment[1:3], 'big') <= 256)
+            need(1 <= int.from_bytes(segment[3:5], 'big') <= 256)
+            count = segment[5]
+            need(count in (1, 3, 4) and len(segment) == 6 + count * 3)
+            frame = set(segment[6::3])
+            need(len(frame) == count)
+        elif marker == 0xdb:
+            need(len(segment) >= 65)
+            quantization = True
+        elif marker == 0xc4:
+            need(len(segment) >= 18)
+            huffman = True
+        elif marker == 0xda:
+            need(frame and quantization and huffman and len(segment) >= 6)
+            count = segment[0]
+            need(1 <= count <= len(frame) and len(segment) == 4 + 2 * count)
+            ids = set(segment[1:1+count*2:2])
+            need(len(ids) == count and ids <= frame)
+            scans += 1
+            start = pos
+            while True:
+                pos = data.find(b'\xff', pos)
+                need(0 <= pos < len(data) - 1)
+                following = data[pos+1]
+                if following != 0 and not 0xd0 <= following <= 0xd7:
+                    break
+                pos += 2
+            need(pos > start)
+        else:
+            need(0xe0 <= marker <= 0xef or marker in (0xdd, 0xfe))
+    need(False)
+
+def checked_plan(plan):
+    fields = ('people', 'events', 'lists', 'pending', 'decks', 'notes', 'read', 'source')
+    keys(plan, fields)
+    need(type(plan['read']) is bool)
+    text(plan['source'], 240)
+
+    def collection(rows, limit):
+        need(type(rows) is list and len(rows) <= limit)
+        ids = set()
+        for row in rows:
+            key = text(row['id'], 64, True)
+            need(row['id'] == key and key not in ids)
+            ids.add(key)
+        return ids
+
+    notes = plan['notes']
+    collection(notes, 61)
+    if route == 'household':
+        need(notes == [])
+    for index, entry in enumerate(notes):
+        keys(entry, ('id', 'by', 'actorKey', 'at', 'action', 'subject', 'note'))
+        fresh = index == 0 and entry['actorKey'] == '' and entry['by'] == ''
+        if not fresh:
+            need(index != 0 or len(notes) <= 60)
+            need(re.fullmatch('[0-9a-f]{64}', entry['actorKey']))
+            need(entry['by'] in ('Family owner', 'Member ' + entry['actorKey'][:8]))
+        stamp = text(entry['at'], 30)
+        if not fresh or stamp:
+            need(stamp.endswith('Z') and datetime.datetime.fromisoformat(stamp[:-1] + '+00:00').tzinfo is not None)
+        text(entry['action'], 40, True)
+        text(entry['subject'], 240, True)
+        text(entry['note'], 500)
+
+    people = collection(plan['people'], 30)
+    need(people)
+    people.add('')
+    for p in plan['people']:
+        keys(p, ('id', 'name', 'role', 'color'), ('avatar', 'photo'))
+        check_picture(p)
+        text(p['name'], 60, True)
+        need(p['role'] in ('Parent', 'Child', 'Member'))
+        need(re.fullmatch('#[a-fA-F0-9]{6}', p['color']))
+
+    lists = collection(plan['lists'], 100)
+    decks = collection(plan['decks'], 100)
+    for group in plan['lists'] + plan['decks']:
+        text(group['name'], 120, True)
+        need(group['who'] in people)
+    for group in plan['lists']:
+        keys(group, ('id', 'name', 'who', 'tasks'))
+        need(type(group['tasks']) is list and len(group['tasks']) <= 100)
+        for task in group['tasks']:
+            keys(task, ('text', 'done'))
+            text(task['text'], 240, True)
+            need(type(task['done']) is bool)
+    for group in plan['decks']:
+        keys(group, ('id', 'name', 'who', 'cards'))
+        need(type(group['cards']) is list and len(group['cards']) <= 200)
+        for card in group['cards']:
+            keys(card, ('front', 'back'))
+            text(card['front'], 1000, True)
+            text(card['back'], 1000, True)
+
+    events = collection(plan['events'], 1500)
+    pending = collection(plan['pending'], 200)
+    need(not (events & pending))
+    for item in plan['events'] + plan['pending']:
+        keys(item, ('id', 'title', 'day', 'time', 'who', 'kind', 'place', 'done'),
+             ('note', 'source', 'listId', 'deckId'))
+        text(item['title'], 120, True)
+        text(item['place'], 180)
+        text(item.get('note', ''), 1500)
+        text(item.get('source', ''), 240)
+        need(item['who'] in people and type(item['done']) is bool)
+        need(item['kind'] in ('event', 'task', 'rugby', 'swim', 'kit', 'study'))
+        need(item.get('listId') in (None, '') or item['listId'] in lists)
+        need(item.get('deckId') in (None, '') or item['deckId'] in decks)
+        when(item)
+    need(len(encoded(plan).encode('utf-16-le')) <= 800000)
+    return plan

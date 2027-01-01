@@ -1,0 +1,8 @@
+# Keep locked files and generated notices byte-stable across checkouts.
+* -text
+*.webp binary
+*.ttf binary
+*.woff2 binary
+*.png binary
+# Upstream PDF.js license paragraphs include trailing spaces. Retain the exact text.
+licenses/web-additions.txt whitespace=-blank-at-eol

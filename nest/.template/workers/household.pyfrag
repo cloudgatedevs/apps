@@ -1,0 +1,25 @@
+route = 'household'
+
+def check_route(body):
+    action = body['action']
+    if action == 'create':
+        keys(body, ('action', 'name', 'plan'))
+        return {'action': action, 'name': text(body['name'], 60, True), 'plan': checked_plan(body['plan'])}
+    if action == 'join':
+        keys(body, ('action', 'inviteCode'))
+        code = text(body['inviteCode'], 32, True).replace('-', '').replace(' ', '').lower()
+        need(re.fullmatch('[0-9a-f]{16}', code))
+        return {'action': action, 'inviteCode': code}
+    if action in ('inspect', 'redeem'):
+        keys(body, ('action', 'inviteToken'))
+        token = body['inviteToken']
+        need(type(token) is str and re.fullmatch('[0-9a-f]{48}', token))
+        return {'action': action, 'inviteToken': token}
+    if action == 'issue':
+        keys(body, ('action', 'householdId', 'profileId'))
+        profile = text(body['profileId'], 64, True)
+        need(profile == body['profileId'])
+        return {'action': action, 'householdId': checked_household_id(body['householdId']), 'profileId': profile}
+    keys(body, ('action', 'householdId'))
+    need(action in ('leave', 'rotate', 'revoke', 'cancel'))
+    return {'action': action, 'householdId': checked_household_id(body['householdId'])}

@@ -1,0 +1,100 @@
+{
+  "id": "nest",
+  "name": "Nest",
+  "category": "Lifestyle",
+  "version": "1.0.0",
+  "description": "Plan a family week together. Share a calendar, turn sports fixtures into plans, check off chores and practise with study cards.",
+  "folder": "nest",
+  "framework": "Flutter",
+  "devCommand": "npm ci && npm run dev",
+  "devPort": 3000,
+  "thumbnail": "https://raw.githubusercontent.com/cloudgatedevs/apps/main/nest/banner.png",
+  "adminPath": "",
+  "tags": [
+    "flutter",
+    "family",
+    "planner",
+    "calendar",
+    "checklists",
+    "study",
+    "idp"
+  ],
+  "features": [
+    "Family profiles, a shared calendar and in-app reminders",
+    "Shopping, packing lists and chores with family feedback",
+    "Sports schedule import and practice exams",
+    "Cloudgate sign-in and private household workflows"
+  ],
+  "requirements": [
+    "idp"
+  ],
+  "environments": [
+    "sandbox"
+  ],
+  "terms": {
+    "version": "1",
+    "url": "https://cloudgate.dev/terms",
+    "summary": [
+      "Signed-in household members share plans, lists, study cards and updates.",
+      "This Sandbox example is for fictional families. Use test accounts and synthetic material only."
+    ]
+  },
+  "compliance": [
+    {
+      "key": "sandbox-notice",
+      "environment": "sandbox",
+      "label": "Sandbox testing",
+      "text": "I will use test accounts and fictional household data in this Sandbox."
+    }
+  ],
+  "build": {
+    "installCommand": "npm ci",
+    "buildCommand": "npm run build",
+    "devBuildCommand": "npm run build:dev",
+    "outputDir": "dist"
+  },
+  "workflows": {
+    "projectPath": "nest",
+    "file": ".template/workflow-template.json",
+    "schema": ".template/schema.sql",
+    "sampleData": ""
+  },
+  "workflowAccess": {
+    "useApiProxy": true,
+    "permissions": [
+      {
+        "route": "state",
+        "key": "apps.nest.state",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "household",
+        "key": "apps.nest.household",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      },
+      {
+        "route": "save",
+        "key": "apps.nest.save",
+        "roles": [
+          "User",
+          "Contributor",
+          "Admin"
+        ],
+        "public": false,
+        "scheduled": false
+      }
+    ]
+  }
+}

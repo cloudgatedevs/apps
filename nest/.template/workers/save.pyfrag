@@ -1,0 +1,8 @@
+route = 'save'
+
+def check_route(body):
+    keys(body, ('householdId', 'version', 'plan'))
+    version = body['version']
+    need(type(version) is int and 1 <= version <= 9223372036854775807)
+    return {'householdId': checked_household_id(body['householdId']),
+            'version': version, 'plan': checked_plan(body['plan'])}

@@ -1,0 +1,27 @@
+import json
+import re
+rows = json.loads('${NestRecords}')
+if type(rows) is dict:
+    rows = [rows]
+if len(rows) != 1:
+    raise ValueError('Invalid Nest response')
+row = rows[0]
+errors = ('invalid', 'not_member', 'conflict', 'not_found', 'unknown_member', 'limit', 'duplicate', 'linked')
+if row.get('error'):
+    result = {'ok': False, 'error': row['error'] if row['error'] in errors else 'invalid'}
+elif route == 'agenda':
+    revision = row['revision']
+    items = json.loads(row['events'])
+    if not re.fullmatch('[0-9a-f]{64}', revision) or not isinstance(items, list) or len(items) > 26:
+        raise ValueError('Invalid Nest agenda')
+    fields = ('handle', 'title', 'day', 'time', 'kind', 'who', 'place', 'done')
+    events = [{k: item[k] for k in fields} for item in items[:25]]
+    for item in events:
+        if not re.fullmatch('[0-9a-f]{64}', item['handle']) or type(item['done']) is not bool:
+            raise ValueError('Invalid Nest item')
+        if not all(type(item[k]) is str for k in fields[:-1]):
+            raise ValueError('Invalid Nest field')
+    result = {'ok': True, 'revision': revision, 'events': events}
+    if len(items) > 25:
+        result['nextOffset'] = str(int(row['offset']) + 25)
+return json.dumps(result, ensure_ascii=False, separators=(',', ':'))

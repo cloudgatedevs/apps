@@ -1,0 +1,12 @@
+import json
+rows = json.loads('${NestRecords}')
+if type(rows) is dict:
+    rows = [rows]
+if len(rows) != 1:
+    raise ValueError('Missing Nest result')
+row = rows[0]
+if row.get('error'):
+    result = {'ok': False, 'error': row['error']}
+elif route == 'suggest':
+    result = {'ok': True, 'status': row['status']}
+return json.dumps(result, ensure_ascii=False, separators=(',', ':'))
