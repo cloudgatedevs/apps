@@ -18,6 +18,8 @@ Choose **Nest** under **Lifestyle** in the starter picker and select **Sandbox**
 
 The copied folder is the project root. If inspecting the whole monorepo, use the `nest` subdirectory. A plain Git checkout alone does not provision workflows, issue a proxy key or render the installation settings. Never point it at a different app's services.
 
+The public starter supports **Sandbox only**. Keep custom URLs, direct workflow bindings and any production configuration in your separate workspace. Each new copy uses its own assigned Sandbox settings.
+
 | Setting | Value |
 | --- | --- |
 | Install | `npm ci` with the included lockfile and development dependencies |

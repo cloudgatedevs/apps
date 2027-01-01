@@ -1,9 +1,12 @@
 # Cloudgate Apps
 
-Fully built apps for the [Cloudgate](https://cloudgate.dev) **App Store** (hub → Web Apps → App Store).
-Unlike the [skeleton templates](https://github.com/cloudgatedevs/app-templates), these are complete
-products: the hub runs a guided roll-out that checks the tenant (wallet, identity, builds), records the
-accepted terms, imports the app's workflows and databases, builds the app and publishes it to a live URL.
+These starter apps include working examples for the [Cloudgate](https://cloudgate.dev) **App Store**.
+See [app templates](https://github.com/cloudgatedevs/app-templates) for project skeletons.
+
+Check each app's supported environments before installing. Creating a product from a starter
+gives you a workspace where you can review workflow drafts before release. The separate
+**App Store rollout** checks tenant requirements, records accepted terms, imports resources,
+builds the app and can publish it to a live URL. Even a Sandbox URL can be publicly reachable.
 
 | App | Folder | What it is | Requirements |
 | --- | --- | --- | --- |
@@ -43,9 +46,12 @@ Cloudgate extracts a single app directory per installation. Edit the shared Reac
   .env.example                   # {{placeholders}} the roll-out fills for the tenant and environment
   .template/workflow-template.json   # the controller exported as a template bundle
   .template/schema.sql           # applied to every database the bundle creates
-  .template/sample-data.sql      # applied to sandbox databases only
-  src/, package.json …           # the app itself; `npm run build` must produce the output folder
+  .template/sample-data.sql      # optional sample data for Sandbox only
+  src/ or lib/, package.json …   # app source and build scripts
 ```
+
+Use `build.devBuildCommand` for Sandbox and `build.buildCommand` for apps that support Production.
+Both write to `build.outputDir`. The Nest starter supports Sandbox only.
 
 ### Manifest fields beyond a skeleton template
 
@@ -115,7 +121,9 @@ All apps use `{{hubUrl}}`, `{{apiUrl}}`, `{{workflowGatewayUrl}}`, `{{tenancyNam
 
 ## Local requirements
 
-Use Node.js 20.19 or newer in the 20.x line, or Node.js 22.12 or newer. Run `npm ci` from the app folder to install the locked frontend dependencies. Local SQL-backed previews and tests use Python 3.13, Microsoft ODBC Driver 17 or 18 and SQL Server 2022 or later. Install Python test dependencies from the repository root with `python -m pip install -r requirements-test.txt`. Set `CLOUDGATE_LOCAL_SQLSERVER` for a dedicated preview database or see the [test database and browser setup](./SQL-SERVER-REWRITE.md#local-development-and-verification).
+For Nest, follow the [Flutter build contract](./nest/README.md#build-contract). Its Sandbox build uses Node.js 24, Flutter 3.50.4, Dart 3.14.4 and cached pub dependencies.
+
+For the React apps, use Node.js 20.19 or newer in the 20.x line, or Node.js 22.12 or newer. Run `npm ci` from the app folder to install the locked frontend dependencies. Local SQL-backed previews and tests use Python 3.13, Microsoft ODBC Driver 17 or 18 and SQL Server 2022 or later. Install Python test dependencies from the repository root with `python -m pip install -r requirements-test.txt`. Set `CLOUDGATE_LOCAL_SQLSERVER` for a dedicated preview database or see the [test database and browser setup](./SQL-SERVER-REWRITE.md#local-development-and-verification).
 
 ## Packaging an app
 
