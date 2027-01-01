@@ -18,6 +18,8 @@ accepted terms, imports the app's workflows and databases, builds the app and pu
 
 An app only appears in the store once it is listed in [`apps.json`](./apps.json).
 
+The Nest, Field Notes, Shop and POS cards have separate icons next to their banners. Edit each app’s root icon.svg and run `node tools/render-starter-icons.mjs` with Shop’s installed Playwright and Chromium. Keep the catalog icon URL in sync with template.json. The files in public/ belong to the installed apps and can have separate branding.
+
 ## Inbox and Web Push
 
 The seven React apps include an authenticated Cloudgate inbox. A reader in Field Notes opens **Profile**. In Shop, Booking, Jobs, Academy and Events, use **Inbox & alerts** from the signed-in orders, account, learning or tickets page. POS has a bell in the till header. Staff can also open **Inbox & alerts** in the back office.
@@ -36,6 +38,7 @@ Cloudgate extracts a single app directory per installation. Edit the shared Reac
 ```
 <app>/
   template.json                  # the same object as its apps.json entry (kept in sync)
+  icon.png, icon.svg             # optional 192px picker mark and its SVG source
   banner.png                     # catalogue image, 11:5, captured from the running app
   .env.example                   # {{placeholders}} the roll-out fills for the tenant and environment
   .template/workflow-template.json   # the controller exported as a template bundle

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Field Notes</title>
+  <rect width="128" height="128" rx="30" fill="#153e34"/>
+  <path d="M33 106a9 9 0 0 1-9-9V32a11 11 0 0 1 11-11h60a6 6 0 0 1 6 6v75a4 4 0 0 1-4 4Z" fill="#a5cb93"/>
+  <path d="M39 21h57a6 6 0 0 1 6 6v63H39Z" fill="#fcf5d9"/>
+  <path d="M98 93H36a5 5 0 0 0 0 10h62Z" fill="#fff9e4"/>
+  <path d="M79 89h12v22l-6-5-6 5Z" fill="#ffb538"/>
+  <path d="M58 71C48 51 66 39 89 36 88 57 78 74 58 71Z" fill="#247251"/>
+  <path d="M54 77Q62 60 77 49" fill="none" stroke="#fcf5d9" stroke-width="5" stroke-linecap="round"/>
+  <path d="m54 77 5-9" stroke="#247251" stroke-linecap="round" stroke-width="5"/>
+</svg>

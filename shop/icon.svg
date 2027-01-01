@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Cloudgate Shop</title>
+  <rect width="128" height="128" rx="30" fill="#6526ef"/>
+  <path d="M45 48V38a19 19 0 0 1 38 0v10" fill="none" stroke="#fff" stroke-width="8"/>
+  <path d="M36 41h56q6 0 7 6l6 47a10 10 0 0 1-10 11H33a10 10 0 0 1-10-11l6-47q1-6 7-6Z" fill="#fff"/>
+  <path d="M64 51Q67 70 86 73 67 76 64 95 61 76 42 73 61 70 64 51Z" fill="#6328ed"/>
+  <path d="M91 17Q93 29 105 31 93 33 91 45 89 33 77 31 89 29 91 17Z" fill="#ffcb41"/>
+</svg>

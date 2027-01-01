@@ -9,6 +9,7 @@
   "devCommand": "npm install && npm run dev",
   "devPort": 3001,
   "thumbnail": "https://raw.githubusercontent.com/cloudgatedevs/apps/main/pos/banner.png",
+  "icon": "https://raw.githubusercontent.com/cloudgatedevs/apps/main/pos/icon.png",
   "adminPath": "/admin",
   "tags": [
     "react",

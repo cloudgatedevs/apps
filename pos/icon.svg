@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Cloudgate POS</title>
+  <rect width="128" height="128" rx="30" fill="#10254c"/>
+  <rect x="22" y="35" width="84" height="75" rx="14" fill="#4089ff"/>
+  <path d="M33 49h62" stroke="#122d5c" stroke-width="8" stroke-linecap="round"/>
+  <path d="M39 49V15l9 6 8-6 8 6 8-6 8 6 9-6v34Z" fill="#fff"/>
+  <path d="M51 35h26" stroke="#3174e5" stroke-width="6" stroke-linecap="round"/>
+  <path d="M40 69h3m15 0h3M40 88h3m15 0h3" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+  <rect x="75" y="64" width="16" height="29" rx="7" fill="#70ffca"/>
+</svg>
