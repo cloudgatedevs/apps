@@ -6,7 +6,7 @@ import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node
 import {tmpdir} from 'node:os';
 import {sample,rendered} from './fiction.mjs';
 import {parseConfig,connectSources} from './config.mjs';
-import {assertSource,checkBudget,file,paths,publishLocal,root,source} from './package.mjs';
+import {assertSource,bindBridge,sha,checkBudget,file,paths,publishLocal,root,source} from './package.mjs';
 import {plan,runFlutter,stageSources} from './plan.mjs';
 
 const version={frameworkVersion:'3.50.4',dartSdkVersion:'3.14.4'};
@@ -15,6 +15,16 @@ const workspace = fn => {
   try { return fn(work); }
   finally { rmSync(work,{recursive:true,force:true}); }
 };
+
+test('the synchronous login script changes URL with the shipped bridge',()=>{
+  const html=source('web/index.html'), js=Buffer.from('reviewed bridge');
+  const page=bindBridge(html,js).toString();
+  assert(page.includes('<script src="vendor/nest.js?v='+sha(js)+'"></script>'));
+  assert(page.indexOf('vendor/nest.js?')<page.indexOf('flutter_bootstrap.js'));
+  assert(!page.includes('src="vendor/nest.js"'));
+  assert.notEqual(page,bindBridge(html,Buffer.from('old bridge')).toString());
+  assert.throws(()=>bindBridge(Buffer.concat([html,html]),js));
+});
 
 test('self-contained source, SDK lock, install metadata and Flutter output',()=>{
   assertSource();

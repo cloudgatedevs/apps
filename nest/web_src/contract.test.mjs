@@ -573,9 +573,60 @@ async function pushSession(device,{sub,configured=true,publicKey=statusKey,regis
   },{browser:device?.browser,sub});
   assert.equal((await session.call('init')).signedIn,true);
   assert.equal((await session.call('pushStatus')).error,'denied');
+  assert.equal((await session.call('pushOffer')).error,'denied');
   await session.call('state');
   return session;
 }
+
+test('login without activation offers one tap, without permission or subscription side effects',async()=>{
+  const d=pushDevice();
+  d.browser.navigator.userActivation.isActive=false;
+  const first=await pushSession(d);
+  assert.equal((await first.call('pushOffer')).offer,true);
+  assert.deepEqual(d.actions,[]);
+  const again=await pushSession(d);
+  assert.equal((await again.call('pushOffer')).offer,false);
+  assert.deepEqual(again.calls.map(c=>c.op),['state']);
+  assert.equal((await again.call('pushStatus')).permission,'default');
+  d.browser.navigator.userActivation.isActive=true;
+  assert.equal((await again.call('pushEnable')).enabled,true);
+  assert.deepEqual(d.actions,['permission','worker','subscribe']);
+  first.check();again.check();
+});
+
+test('activated login requests permission once, registering only with a fresh grant',async()=>{
+  for(const answer of ['denied','default','granted','blocked']) {
+    const d=pushDevice();
+    d.browser.Notification.requestPermission=async()=>{
+      d.actions.push('permission');
+      if(answer==='blocked') throw new Error('gesture required');
+      return d.browser.Notification.permission=answer;
+    };
+    const w=await pushSession(d);
+    assert.equal((await w.call('pushOffer')).offer,answer==='blocked');
+    assert.equal((await w.call('pushOffer')).offer,false);
+    assert.deepEqual(d.actions,answer==='granted'?['permission','worker','subscribe']:['permission']);
+    assert.equal(w.calls.filter(x=>x.op==='notifications/push/register').length,answer==='granted'?1:0);
+    w.check();
+  }
+});
+
+test('denied, already granted, unsupported and unconfigured login states never request permission',async()=>{
+  for(const choice of ['denied','granted','off','unsupported']){
+    const d=pushDevice();
+    if(choice==='unsupported')delete d.browser.PushManager;
+    if(choice==='granted'||choice==='denied')d.browser.Notification.permission=choice;
+    const w=await pushSession(d,{configured:choice!=='off'});
+    assert.equal((await w.call('pushOffer')).offer,choice==='granted');
+    assert.deepEqual(d.actions,[]);
+    if(choice==='granted'){
+      assert.equal((await w.call('pushEnable')).enabled,true);
+      assert.deepEqual(d.actions,['worker','subscribe']);
+      assert.equal((await (await pushSession(d)).call('pushOffer')).offer,false);
+    }
+    w.check();
+  }
+});
 
 test('status reads only the authenticated '+env+' hostname and returns no keys',async()=>{
   const device=pushDevice(), w=await pushSession(device);

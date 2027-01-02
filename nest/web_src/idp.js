@@ -165,6 +165,7 @@ export function openClient(onEnd) {
     },
     login:()=>begin(false), signup:()=>begin(true),
     get:path=>request(path), post:request,
+    pushOffer:()=>push.offer(),
     pushStatus:()=>push.status(), pushEnable:()=>push.enable(), pushDisable:()=>push.disable(),
     async logout() {
       // Always revoke the app session, even if browser cleanup failed.

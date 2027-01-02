@@ -521,6 +521,9 @@ class _PlannerState extends State<PlannerScreen> with WidgetsBindingObserver {
     filter = _personal = store.personalProfileId;
     WidgetsBinding.instance.addObserver(this);
     _scheduleClock();
+    if (store.canManagePush) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _offerNotifications());
+    }
   }
 
   void _scheduleClock() {

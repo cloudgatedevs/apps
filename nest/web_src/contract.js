@@ -132,7 +132,7 @@ export function install(readLegacy) {
     } catch { return failure('invalid'); }
     if (!record(input) || JSON.stringify(input) !== raw) return failure('invalid');
     if (!['household', 'save'].includes(op) && raw !== '{}') return failure('invalid');
-    const device = ['pushStatus','pushEnable','pushDisable'].includes(op);
+    const device = ['pushOffer','pushStatus','pushEnable','pushDisable'].includes(op);
     const ending = op === 'logout';
     const starting = op === 'login' || op === 'signup';
     if (current && !ending) return failure('conflict');

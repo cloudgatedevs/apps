@@ -36,6 +36,39 @@ class _BrowserStore extends NestStore {
 }
 
 void main() {
+  testWidgets('login offers a direct tap or Not now, without an extra status request', (tester) async {
+    final calls = <String>[];
+    final store = _BrowserStore((op, body) async {
+      calls.add('$op $body');
+      return jsonEncode({
+        'ok': true, 'offer': true, 'configured': true, 'supported': true,
+        'enabled': false, 'subscribed': false, 'permission': 'default',
+      });
+    });
+    addTearDown(store.dispose);
+    await store.open();
+    await tester.pumpWidget(NestApp(store: store));
+    await tester.pumpAndSettle();
+    expect(find.text('Turn on notifications'), findsOneWidget);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not now'), findsNothing);
+    expect(calls, ['pushOffer {}']);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  test('a bridge rejection never shows calendar validation copy', () async {
+    final store = _BrowserStore((op, body) async {
+      expect(op, 'pushStatus');
+      expect(body, '{}');
+      return '{"ok":false,"error":"invalid"}';
+    });
+    addTearDown(store.dispose);
+    await store.open();
+    await expectLater(store.browserPush(), throwsA(isA<FormatException>()
+      .having((e) => e.message, 'message', contains('Reload Nest'))));
+  });
+
   testWidgets('Browser push checks first and only changes on a tap', (
     tester,
   ) async {
@@ -44,6 +77,7 @@ void main() {
     final calls = <String>[];
     var configured = true, subscribed = false, cancelled = true;
     final store = _BrowserStore((op, body) async {
+      if (op == 'pushOffer') return '{"ok":true,"offer":false}';
       calls.add('$op $body');
       if (op == 'pushEnable') {
         if (cancelled) return '{"ok":false,"error":"push_cancelled"}';

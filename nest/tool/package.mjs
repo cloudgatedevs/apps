@@ -25,6 +25,14 @@ export function assertSource() {
   assert.deepEqual(readdirSync(join(root,'lib')).sort().map(n=>'lib/'+n),paths.inputs.filter(n=>n.startsWith('lib/')).sort());
   assert.equal(source('web/index.html').toString().split('__NEST_CONNECT__').length,2);
 }
+// Flutter and the synchronous login bridge must come from the same release.
+// A fixed script URL can reuse a pre-notifications bridge after a rollout.
+export function bindBridge(html,js) {
+  const src='src="vendor/nest.js"';
+  const text=html.toString();
+  assert.equal(text.split(src).length,2,'Expected one Nest bridge');
+  return Buffer.from(text.replace(src,'src="vendor/nest.js?v='+sha(js)+'"'));
+}
 export function assemble(web,config) {
   assertSource();
   const data={};
@@ -48,6 +56,7 @@ export function assemble(web,config) {
       data[k]=Buffer.from(JSON.stringify(base));
     }else data[k]=file(web,k);
   }
+  data['index.html']=bindBridge(data['index.html'],data['vendor/nest.js']);
   assert(data['index.html'].includes(connectSources(config)+'"'), 'CSP and SDK configuration differ');
   // flutter_bootstrap.js already embeds the loader. Keep one copy in the
   // package and fail if Flutter or the HTML ever needs a standalone loader.

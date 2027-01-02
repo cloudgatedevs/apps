@@ -139,8 +139,37 @@ export function createPush(request, valid, identity) {
       if (reason === 'disable' || stored || sub) await remove(sub,mine);
     });
   }
+  // A redirect usually consumes user activation. In that case return a
+  // one-time offer and let the planner's explicit tap call enable() instead.
+  async function offer() {
+    const skip = {offer:false};
+    if (!supported || Notification.permission === 'denied') return skip;
+    const seen = marker+'.offer.'+await owner();
+    if (localStorage.getItem(seen)) return skip;
+    const state = await status();
+    if (!state.configured || state.enabled || state.permission === 'denied') return skip;
+    return exclusive(async()=>{
+      check();
+      if (localStorage.getItem(seen)) return skip;
+      localStorage.setItem(seen,'1');
+      return {offer:true,...state};
+    }).then(async result=>{
+      if (!result.offer || result.permission !== 'default' ||
+          navigator.userActivation?.isActive !== true) return result;
+      try {
+        await enable();
+        return skip;
+      } catch (error) {
+        // Respect a refusal or dismissal. A browser that refused the call
+        // without showing a prompt can still accept a direct button tap.
+        if (error?.code === 'push_cancelled' || Notification.permission === 'denied') return skip;
+        if (error?.code === 'session') throw error;
+        return result;
+      }
+    });
+  }
   return {
-    status, enable,
+    status, enable, offer,
     async disable() {
       await cleanup('disable');
       return {configured:!!key,supported:!!supported,enabled:false,subscribed:false,

@@ -221,10 +221,24 @@ extension _PlannerCalendar on _PlannerState {
     subtitle: 'Cloudgate alerts on this browser',
   );
 
-  void _pushSettings() {
+  Future<void> _offerNotifications() async {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     final actor = store.actorKey, home = store.householdId;
-    Json? status;
-    var opened = false;
+    try {
+      final state = await store.loginPushOffer();
+      if (mounted && actor == store.actorKey && home == store.householdId &&
+          ModalRoute.of(context)?.isCurrent == true && state['offer'] == true) {
+        _pushSettings(initial: state);
+      }
+    } on FormatException {
+      // Notification setup is optional. Family always offers a manual retry.
+    }
+  }
+
+  void _pushSettings({Json? initial}) {
+    final actor = store.actorKey, home = store.householdId;
+    Json? status = initial;
+    var opened = initial != null;
     panel('Browser notifications', (p) {
       void check([bool? enable]) {
         if (!p.mounted ||
@@ -288,6 +302,8 @@ extension _PlannerCalendar on _PlannerState {
         if (supported && configured && !blocked && !on) ...[
           _gap,
           _button('Turn on notifications', () => check(true)),
+          if (initial != null)
+            TextButton(onPressed: p.close, child: const Text('Not now')),
         ],
         if (subscribed || enabled) ...[
           _gap,

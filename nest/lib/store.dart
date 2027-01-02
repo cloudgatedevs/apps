@@ -724,7 +724,15 @@ class NestStore extends ChangeNotifier {
 
   // A null choice only checks status. The permission request must start
   // directly from the button tap, without an intervening refresh or await.
-  Future<Json> browserPush([bool? enable]) async {
+  Future<Json> browserPush([bool? enable]) => _pushRequest(switch (enable) {
+    null => 'pushStatus',
+    true => 'pushEnable',
+    false => 'pushDisable',
+  });
+
+  Future<Json> loginPushOffer() => _pushRequest('pushOffer');
+
+  Future<Json> _pushRequest(String operation) async {
     if (_disposed ||
         demo ||
         !canManagePush ||
@@ -743,17 +751,21 @@ class NestStore extends ChangeNotifier {
     final gen = _generation, actor = _actorKey, home = _householdId;
     busy = true;
     notifyListeners();
-    final data = await _call(switch (enable) {
-      null => 'pushStatus',
-      true => 'pushEnable',
-      false => 'pushDisable',
-    });
+    final data = await _call(operation);
     if (!_current(gen)) throw FormatException(_messages['session']!);
     busy = false;
     final current = actor == _actorKey && home == _householdId;
     if (current && data['error'] == 'session') _accept(data);
     notifyListeners();
     if (!current) throw FormatException(_messages['session']!);
+    if (operation == 'pushOffer' && data['ok'] == true && data['offer'] == false) {
+      return data;
+    }
+    if (data['error'] == 'invalid') {
+      throw const FormatException(
+        'Couldn’t check browser notifications. Reload Nest and try again.',
+      );
+    }
     if (data['ok'] != true ||
         data['configured'] is! bool ||
         data['supported'] is! bool ||
