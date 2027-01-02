@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ class _Inbox {
   final reads = <String>[];
   final pages = <int>[];
   bool failList = false, failRead = false, read = false;
+  Completer<void>? readGate, countGate;
   int counts = 0;
 
   String id(int index) =>
@@ -46,6 +48,7 @@ class _Inbox {
         return '{"ok":true}';
       case 'alertCount':
         counts++;
+        if (countGate != null) await countGate!.future;
         return jsonEncode({'ok': true, 'unreadCount': read ? 0 : 1});
       case 'alerts':
         final skip = body['skip'] as int;
@@ -68,6 +71,7 @@ class _Inbox {
         });
       case 'alertRead':
         reads.add(body['id'] as String);
+        if (readGate != null) await readGate!.future;
         if (failRead) return '{"ok":false,"error":"unavailable"}';
         read = true;
         return '{"ok":true,"read":true}';
@@ -205,10 +209,9 @@ void main() {
     final store = await _open(tester, inbox);
     expect(find.textContaining('Unread ·'), findsOneWidget);
     expect(find.textContaining('Read ·'), findsWidgets);
+    expect(inbox.reads, isEmpty);
     await _tap(tester, 'Test alert 1');
     expect(find.text('Private test 1 <a>plain text</a>'), findsOneWidget);
-    expect(inbox.reads, isEmpty);
-    await _tap(tester, 'Mark as read');
     expect(inbox.reads, [inbox.id(1)]);
     expect(find.text('Mark as read'), findsNothing);
     expect(find.textContaining('Unread ·'), findsNothing);
@@ -234,6 +237,39 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('first detail frame sends one receipt and waits for the count', (
+    tester,
+  ) async {
+    final inbox = _Inbox();
+    final store = await _open(tester, inbox);
+    final read = inbox.readGate = Completer<void>();
+    final count = inbox.countGate = Completer<void>();
+    await tester.tap(find.text('Test alert 1'));
+    expect(inbox.reads, isEmpty);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Private test 1 <a>plain text</a>'), findsOneWidget);
+    expect(find.text('Mark as read'), findsNothing);
+    expect(inbox.reads, [inbox.id(1)]);
+    expect(store.unreadAlerts, 1);
+    final before = inbox.counts;
+    read.complete();
+    await tester.pumpAndSettle();
+    expect(inbox.counts, before + 1);
+    expect(store.unreadAlerts, 1);
+    expect(find.textContaining('Unread ·'), findsNothing);
+    count.complete();
+    await tester.pumpAndSettle();
+    expect(store.unreadAlerts, 0);
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
+    expect(find.byTooltip('Notifications'), findsOneWidget);
+    expect(inbox.reads, [inbox.id(1)]);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('alert errors are retryable and do not acknowledge a message', (
     tester,
   ) async {
@@ -243,10 +279,11 @@ void main() {
     inbox.failList = false;
     await _tap(tester, 'Try again');
     expect(inbox.pages, [0, 0]);
-    await _tap(tester, 'Test alert 1');
     inbox.failRead = true;
-    await _tap(tester, 'Mark as read');
+    await _tap(tester, 'Test alert 1');
+    expect(inbox.reads, [inbox.id(1)]);
     expect(store.unreadAlerts, 1);
+    expect(find.textContaining('Unread ·'), findsWidgets);
     expect(store.alertsError, isNotNull);
     expect(find.text(store.alertsError!), findsWidgets);
     inbox.failRead = false;

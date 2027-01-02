@@ -177,7 +177,7 @@ extension _Review on _PlannerState {
       'Cloudgate alerts',
       (p) => [
         _detail(
-          'Alerts from all apps in this Cloudgate workspace and environment. You always see your own alerts, even in another family member’s view.',
+          'Alerts from all apps in this Cloudgate workspace and environment. You always see your own alerts, even in another family member’s view. Opening an alert marks it as read.',
         ),
         _gap,
         _button(
@@ -198,7 +198,11 @@ extension _Review on _PlannerState {
                 ? _icon(Icons.drafts_outlined, _muted)
                 : _icon(Icons.mark_email_unread_outlined),
             alert['title'],
-            () => _openAlert(alert['id']),
+            () {
+              if (p.mounted && ModalRoute.of(p.context)?.isCurrent == true) {
+                _openAlert(alert['id']);
+              }
+            },
             subtitle: _alertStatus(alert),
             outlineOnFocus: true,
           ),
@@ -216,27 +220,43 @@ extension _Review on _PlannerState {
     );
   }
 
-  // Resolve by ID on every rebuild. Never keep a copy of message text in the
-  // route, interpret links, or mark a receipt just because a panel opened.
-  void _openAlert(String id) => panel('Cloudgate alert', (p) {
-    final alert = _find(store.accountAlerts, id);
-    if (alert == null) return [_detail('This alert is no longer available.')];
-    return [
-      _title(alert['title']),
-      _tiny,
-      Semantics(liveRegion: true, child: _detail(_alertStatus(alert))),
-      _gap,
-      Text(alert['body'], style: _type(17, weight: 500)),
-      _gap,
-      ..._alertProgress,
-      if (!_isAlertRead(alert))
-        _button(
-          'Mark as read',
-          store.loadingAlerts ? null : () => store.markAlertRead(id),
-          icon: Icons.check_rounded,
-        ),
-    ];
-  });
+  void _openAlert(String id) {
+    var attempted = false;
+    panel('Cloudgate alert', (p) {
+      final alert = _find(store.accountAlerts, id);
+      if (alert == null) return [_detail('This alert is no longer available.')];
+      final unread = !_isAlertRead(alert);
+      // Only a visible detail sends a receipt. Wait for its first frame and
+      // any list refresh, then leave retries to the user on failure.
+      if (unread && !attempted && !store.loadingAlerts) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              !p.mounted ||
+              ModalRoute.of(p.context)?.isCurrent != true ||
+              attempted ||
+              store.loadingAlerts)
+            return;
+          attempted = true;
+          unawaited(store.markAlertRead(id));
+        });
+      }
+      return [
+        _title(alert['title']),
+        _tiny,
+        Semantics(liveRegion: true, child: _detail(_alertStatus(alert))),
+        _gap,
+        Text(alert['body'], style: _type(17, weight: 500)),
+        _gap,
+        ..._alertProgress,
+        if (unread && attempted && !store.loadingAlerts)
+          _button(
+            'Mark as read',
+            () => store.markAlertRead(id),
+            icon: Icons.check_rounded,
+          ),
+      ];
+    });
+  }
 
   Future<void> _suggestCheckIn(_PanelState p) async {
     final sunday = _shift(today, 7 - (today.weekday % 7));
