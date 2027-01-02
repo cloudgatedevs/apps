@@ -60,7 +60,7 @@ function windowFixture(handle, options={}) {
   let now=clock,next=0;
   const context={
     URL, URLSearchParams, TextEncoder, Headers, AbortController, AbortSignal, atob, location, isSecureContext:options.secure??true,
-    self:1,top:options.framed?2:1,Date:{now:()=>now},
+    self:1,top:options.framed?2:1,Date:class extends Date { static now(){return now;} },
     history:{replaceState(_,__,path){assert.equal(path,'/');location.href=root;}},
     sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     crypto:{randomUUID:()=> 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',subtle:crypto.subtle},
@@ -72,7 +72,7 @@ function windowFixture(handle, options={}) {
     clearTimeout(id){timers.delete(id);},
     async fetch(url,args) {
       const op = url===idp+'Logout'?'logout':url===idp+'Refresh'?'refresh':
-        url.startsWith(idp+'notifications/push/')?url.slice(idp.length):url.slice(gateway.length);
+        url.startsWith(idp+'notifications/')?url.slice(idp.length):url.slice(gateway.length);
       calls.push({op,args,url});
       const body=args.body?JSON.parse(args.body):null;
       const answer=await handle(op,body,token);
@@ -107,11 +107,13 @@ function windowFixture(handle, options={}) {
           assert.equal(url,idp+(op==='logout'?'Logout':'Refresh'));
           assert.equal(args.headers.Authorization,undefined);
           assert.equal(JSON.parse(args.body).refreshToken,refresh);
-        } else if (op.startsWith('notifications/push/')) {
-          assert(['status','register','unregister'].map(k=>'notifications/push/'+k).includes(op));
+        } else if (op.startsWith('notifications/')) {
+          assert(['push/status','push/register','push/unregister','unread-count','list','read']
+            .map(k=>'notifications/'+k).includes(op));
           assert.equal(url,idp+op);
-          assert.equal(args.headers.Authorization,'Bearer '+token);
+          assert.equal(args.headers.Authorization,'Bearer '+(options.rotated??token));
           assert.equal(args.headers['Content-Type'],'application/json');
+          assert.equal(args.headers['X-Api-Key'],undefined);
           assert(!args.body.includes(token) && !args.body.includes(refresh));
         } else {
           assert(['state','household','save'].includes(op));
@@ -529,7 +531,7 @@ test('network and workflow errors are sanitized without automatic retry', async(
 // No real keys, network, browser permission, or subscription. The fixtures
 // exercise the bundled script with the same fake signed-in owner as above.
 const statusKey = Buffer.from([4,...Array(64).fill(7)]).toString('base64url');
-function pushDevice() {
+function pushDevice({failUnsubscribe=false}={}) {
   const actions=[], storage=new Map();
   let worker, sub;
   const Notification={
@@ -545,7 +547,12 @@ function pushDevice() {
       return sub={
         options,
         toJSON:()=>({endpoint:'https://example.invalid/test-only',keys:{auth:'fixture',p256dh:'test'}}),
-        async unsubscribe(){actions.push('unsubscribe');sub=null;return true;},
+        async unsubscribe(){
+          actions.push('unsubscribe');
+          if(failUnsubscribe)throw new Error('private-error');
+          sub=null;
+          return true;
+        },
       };
     },
   };
@@ -562,12 +569,13 @@ function pushDevice() {
     localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
   }};
 }
-async function pushSession(device,{sub,configured=true,publicKey=statusKey,registration=true}={}) {
+async function pushSession(device,{sub,configured=true,publicKey=statusKey,registration=true,
+  registerStatus=200,unregisterStatus=200}={}) {
   const session=windowFixture(op=>{
     if(op==='state')return {data:household(true,initial(),1)};
     if(op==='notifications/push/status')return {data:{result:{configured,publicKey}}};
-    if(op==='notifications/push/register')return {data:{registered:registration}};
-    if(op==='notifications/push/unregister')return {data:{unregistered:true}};
+    if(op==='notifications/push/register')return {status:registerStatus,data:{registered:registration}};
+    if(op==='notifications/push/unregister')return {status:unregisterStatus,data:{unregistered:true}};
     if(op==='logout')return {data:{}};
     throw Error('Unexpected action');
   },{browser:device?.browser,sub});
@@ -693,4 +701,287 @@ test('failed registration rolls back and switching users never transfers a subsc
   assert.equal(d.actions.at(-1),'unsubscribe');
   assert.equal((await other.call('pushStatus')).subscribed,false);
   assert.deepEqual(other.calls.map(c=>c.op),['state','notifications/push/status']);
+});
+
+for(const [registerStatus,error,failUnsubscribe=false] of [
+  [401,'session'], [403,'denied'], [503,'unavailable'], [200,'push_failed'], [403,'denied',true],
+]) {
+  const rollback=failUnsubscribe?'local and remote':'remote';
+  test('registration preserves '+error+' when '+rollback+' rollback fails',async()=>{
+    const d=pushDevice({failUnsubscribe});
+    const w=await pushSession(d,{registration:false,registerStatus,unregisterStatus:503});
+    await w.call('pushStatus');
+    assert.deepEqual(await w.call('pushEnable'),{ok:false,error});
+    assert.deepEqual(d.actions,['permission','worker','subscribe','unsubscribe']);
+    assert.equal(d.storage.size,0);
+    assert.deepEqual(w.calls.map(c=>c.op),['state','notifications/push/status',
+      'notifications/push/register','notifications/push/unregister']);
+    if(registerStatus===401)assert.equal((await w.call('pushStatus')).error,'session');
+    else assert.equal((await w.call('pushStatus')).subscribed,failUnsubscribe);
+    w.check();
+  });
+}
+
+test('explicit opt-out still warns if the server cannot confirm removal',async()=>{
+  const d=pushDevice(), w=await pushSession(d,{unregisterStatus:503});
+  await w.call('pushStatus');
+  assert.equal((await w.call('pushEnable')).enabled,true);
+  assert.deepEqual(await w.call('pushDisable'),{ok:false,error:'push_cleanup'});
+  assert.equal(d.actions.at(-1),'unsubscribe');
+  assert.equal(d.storage.size,0);
+  assert.equal((await w.call('pushStatus')).subscribed,false);
+  w.check();
+});
+
+test('only the dedicated worker can ask whether this planner is installed',async()=>{
+  const d=pushDevice(), replies=[];
+  let answer;
+  d.browser.navigator.standalone=true;
+  d.browser.navigator.serviceWorker.addEventListener=(name,fn)=>{if(name==='message')answer=fn;};
+  const w=await pushSession(d);
+  const event={origin,source:{scriptURL:origin+'/nest-push.js'},data:'nest-display-mode',
+    ports:[{postMessage:value=>replies.push(value)}]};
+  answer({...event,origin:'https://other.invalid'});
+  answer({...event,source:{scriptURL:origin+'/other.js'}});
+  answer({...event,data:'other'});
+  assert.deepEqual(replies,[]);
+  answer(event);
+  d.browser.navigator.standalone=false;
+  answer(event);
+  assert.deepEqual(replies,[true,false]);
+  w.check();
+});
+
+test('badge updates use only the opted-in account and the current worker',async()=>{
+  const d=pushDevice(), updates=[];
+  const w=await pushSession(d);
+  await w.call('pushStatus');
+  await w.call('pushEnable');
+  const worker=await d.browser.navigator.serviceWorker.getRegistration();
+  let received;
+  worker.active.postMessage=msg=>{updates.push({...msg});received?.();};
+  worker.update=async()=>{updates.push('update'); throw Error('offline');};
+  let unreadCount=7;
+  const account=await inboxSession(op=>{
+    if(op==='notifications/unread-count')return {data:{unreadCount}};
+    if(op==='notifications/push/unregister')return {data:{unregistered:true}};
+    throw Error('unexpected action');
+  },{browser:d.browser});
+  assert.deepEqual(updates,['update']);
+  let delivered=new Promise(resolve=>{received=resolve;});
+  assert.equal((await account.call('alertCount')).unreadCount,7);
+  await delivered;
+  assert.deepEqual(updates.at(-1),{type:'nest-badge',count:7});
+  unreadCount=0;
+  delivered=new Promise(resolve=>{received=resolve;});
+  await account.call('alertCount');
+  await delivered;
+  assert.deepEqual(updates.at(-1),{type:'nest-badge',count:0});
+  await account.call('pushDisable');
+  assert.deepEqual(updates.at(-1),{type:'nest-badge',count:0});
+  const length=updates.length;
+  unreadCount=3;
+  await account.call('alertCount');
+  // Stop after the serialized device queue drains, even if no message arrives.
+  await account.call('pushDisable');
+  assert.deepEqual(updates.pop(),{type:'nest-badge',count:0});
+  assert.equal(updates.length,length);
+  assert.equal(d.actions.filter(a=>a==='subscribe').length,1);
+  account.check();
+});
+
+const alertId='a7a7a7a7-eeee-4f00-8222-222222222222';
+const notice={id:alertId,title:'Training 🏀',body:'Pack your kit.',style:'info',
+  creationTime:'2028-02-29T15:25:02.1234567Z',readAtUtc:null};
+const page=(...items)=>({totalCount:items.length,items});
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+async function inboxSession(reply,options={}) {
+  const w=windowFixture((op,body,key)=>op==='state'?{data:household(false,initial(),1)}:
+    reply(op,body,key),options);
+  await w.call('init');
+  assert.equal((await w.call('alertCount')).error,'denied');
+  await w.call('state');
+  return w;
+}
+
+test('inbox uses the signed-in '+env+' account, plain fields only and one read ID',async()=>{
+  const other={...notice,id:'bbbbbbbb-eeee-4f00-8222-222222222222',style:'danger',
+    readAtUtc:'2028-02-29T15:26:01Z'};
+  const w=await inboxSession((op,body)=>{
+    if(op==='notifications/unread-count')return {data:{unreadCount:1,ignored:'private-error'}};
+    if(op==='notifications/list')return {data:{result:{totalCount:21,items:body.skip?[other]:
+      [{...notice,actionUrl:'https://example.invalid/private-error',actionLabel:'Ignore',isRead:false}]}}};
+    if(op==='notifications/read')return {data:{result:{read:true,ignored:'private-error'}}};
+    throw Error();
+  });
+  assert.deepEqual(await w.call('alertCount'),{ok:true,unreadCount:1});
+  assert.deepEqual(await w.call('alerts',{skip:0}),{ok:true,totalCount:21,items:[notice]});
+  assert.deepEqual(await w.call('alerts',{skip:20}),{ok:true,totalCount:21,items:[other]});
+  assert.deepEqual(await w.call('alertRead',{id:alertId}),{ok:true,read:true});
+  assert.deepEqual(w.calls.slice(1).map(c=>[c.op,JSON.parse(c.args.body)]),[
+    ['notifications/unread-count',{environment:env}],
+    ['notifications/list',{environment:env,skip:0,take:20}],
+    ['notifications/list',{environment:env,skip:20,take:20}],
+    ['notifications/read',{environment:env,id:alertId}],
+  ]);
+  w.check();
+});
+
+test('alerts reject guest, no household, unknown IDs, override fields, and bulk operations locally',async()=>{
+  for(const guest of [true,false]){
+    const w=windowFixture(()=>({data:{ok:true,household:null}}),{guest});
+    await w.call('init');
+    if(!guest)await w.call('state');
+    for(const op of ['alertCount','alerts','alertRead'])
+      assert.equal((await w.call(op)).error,guest?'session':'denied');
+    assert.equal(w.calls.length,guest?0:1);
+  }
+  const w=await inboxSession(()=>{throw Error();});
+  for(const [op,input] of [
+    ['alerts',{}],...[-1,1.5,'1',null,2147483648].map(skip=>['alerts',{skip}]),
+    ['alerts',{skip:0,take:100}],['alerts',{skip:0,tenant:'other'}],
+    ['alertCount',{environment:'other'}],['alertCount',{userId:1}],['alertCount',{appId:'other'}],
+    ['alertRead',{id:alertId}],['alertRead',{id:alertId,all:true}],['alertReadAll',{}],
+  ])assert.equal((await w.call(op,input)).error,'invalid');
+  assert.equal(w.calls.length,1);
+});
+
+test('malformed pages authorize no reads and partial or untrusted receipts do not succeed',async()=>{
+  let data;
+  const w=await inboxSession(()=>({data}));
+  for(data of [null,{items:[]},page(notice,notice),page({...notice,body:'a'.repeat(4001)}),
+    page({...notice,title:'a'.repeat(161)}),page({...notice,style:'html'}),
+    page({...notice,id:'00000000-0000-0000-0000-000000000000'}),page({...notice,readAtUtc:'bad'}),
+    page({...notice,creationTime:'2027-02-29T10:00:00Z'}),page({...notice,isRead:true}),
+    page(notice,{...notice,id:'invalid'}),
+    page(...Array.from({length:21},(_,i)=>({...notice,id:String(i).padStart(8,'0')+alertId.slice(8)})))]) {
+    assert.equal((await w.call('alerts',{skip:0})).error,'unavailable');
+    assert.equal((await w.call('alertRead',{id:alertId})).error,'invalid');
+  }
+  for(const unreadCount of ['0',-1,1.1,2147483648]){
+    data={unreadCount};
+    assert.equal((await w.call('alertCount')).error,'unavailable');
+  }
+  data=page(notice);
+  assert.equal((await w.call('alerts',{skip:0})).ok,true);
+  for(data of [{read:false},{read:1},{success:false,result:{read:true}}])
+    assert.equal((await w.call('alertRead',{id:alertId})).ok,false);
+  w.check();
+});
+
+test('concurrent alerts never hold the planner save lock or accept an older count',async()=>{
+  let count,pageReply,save;
+  const w=await inboxSession(op=>{
+    if(op==='notifications/unread-count')return count?{data:{unreadCount:3}}:new Promise(r=>{count=r;});
+    if(op==='notifications/list')return new Promise(r=>{pageReply=r;});
+    if(op==='save')return new Promise(r=>{save=r;});
+    throw Error();
+  });
+  const old=w.call('alertCount'), list=w.call('alerts',{skip:0});
+  const input={householdId:home,version:1,plan:initial()};
+  const write=w.call('save',input);
+  await tick();
+  assert.equal(typeof save,'function');
+  assert.equal((await w.call('save',input)).error,'conflict');
+  assert.deepEqual(await w.call('alertCount'),{ok:true,unreadCount:3});
+  save({data:household(false,initial(),2)});
+  assert.equal((await write).ok,true);
+  count({data:{unreadCount:17}});
+  pageReply({data:page(notice)});
+  assert.equal((await old).error,'conflict');
+  assert.deepEqual((await list).items,[notice]);
+  assert.equal(w.calls.filter(c=>c.op==='save').length,1);
+  w.check();
+});
+
+test('a pending acknowledgement excludes duplicate reads and stale counts',async()=>{
+  let read,count;
+  const w=await inboxSession(op=>{
+    if(op==='notifications/list')return {data:page(notice)};
+    if(op==='notifications/unread-count')return new Promise(r=>{count=r;});
+    if(op==='notifications/read')return new Promise(r=>{read=r;});
+    throw Error();
+  });
+  await w.call('alerts',{skip:0});
+  const delayed=w.call('alertCount'), first=w.call('alertRead',{id:alertId});
+  assert.equal((await w.call('alertRead',{id:alertId})).error,'conflict');
+  await tick();
+  read({data:{read:true}});
+  assert.equal((await first).read,true);
+  count({data:{unreadCount:1}});
+  assert.equal((await delayed).error,'conflict');
+  assert.equal(w.calls.filter(c=>c.op==='notifications/read').length,1);
+});
+
+test('delayed inbox replies cannot cross sign-out, membership changes, expiry or navigation',async()=>{
+  for(const stop of ['logout','leave','expired','navigate','restore']){
+    let release;
+    const w=await inboxSession(op=>{
+      if(op==='notifications/list')return new Promise(r=>{release=r;});
+      if(op==='household')return {data:{ok:true,household:null}};
+      if(op==='logout')return {status:204};
+      throw Error();
+    });
+    const delayed=w.call('alerts',{skip:0});
+    await tick();
+    if(stop==='logout')await w.call('logout');
+    if(stop==='leave')await w.call('household',{action:'leave',householdId:home});
+    if(stop==='expired')w.fireExpiry();
+    if(stop==='navigate')w.location.href=root+'?invalid=1';
+    if(stop==='restore')w.events.pageshow({persisted:true});
+    release({data:page({...notice,title:'private-error'})});
+    assert.equal((await delayed).ok,false);
+    w.location.href=root;
+    if(stop==='leave')await w.call('state');
+    assert.equal((await w.call('alertRead',{id:alertId})).ok,false);
+    assert(!w.calls.some(c=>c.op==='notifications/read'));
+  }
+});
+
+test('inbox response errors are sanitized and never automatically replayed',async()=>{
+  for (const fault of ['echo',401,403,500,'offline']){
+    const w=await inboxSession((op,body,key)=>{
+      if(fault==='echo')return {data:page({...notice,body:key})};
+      if(fault==='offline')throw Error('private-error');
+      return {status:fault,data:{error:'private-error'}};
+    });
+    const result=await w.call('alerts',{skip:0});
+    assert.equal(result.error,fault==='echo'||fault===401?'session':fault===403?'denied':'unavailable');
+    assert.equal(w.calls.length,2);
+    if(result.error==='session')assert.equal((await w.call('state')).error,'session');
+    w.check();
+  }
+});
+
+test('leaving forgets previously fetched IDs even when the same account rejoins',async()=>{
+  const w=await inboxSession(op=>{
+    if(op==='notifications/list')return {data:page(notice)};
+    if(op==='household')return {data:{ok:true,household:null}};
+    throw Error();
+  });
+  assert.equal((await w.call('alerts',{skip:0})).ok,true);
+  assert.equal((await w.call('household',{action:'leave',householdId:home})).ok,true);
+  assert.equal((await w.call('state')).ok,true);
+  assert.equal((await w.call('alertRead',{id:alertId})).error,'invalid');
+  assert(!w.calls.some(c=>c.op==='notifications/read'));
+});
+
+test('inbox refresh cannot dispatch as another subject or after logout',async()=>{
+  for(const mode of ['new actor','logout']){
+    let refreshReply;
+    const w=await inboxSession(op=>{
+      if(op==='refresh')return new Promise(r=>{refreshReply=r;});
+      if(op==='logout')return {status:204};
+      throw Error();
+    });
+    w.tick(580000);
+    const count=w.call('alertCount');
+    await tick();
+    if(mode==='logout')await w.call('logout');
+    refreshReply({data:{accessToken:fake(mode==='logout'?'101':'202',1200),refreshToken:refresh}});
+    assert.equal((await count).error,'session');
+    assert(!w.calls.some(c=>c.op.startsWith('notifications/')));
+    assert.equal((await w.call('alertCount')).error,'session');
+    w.check();
+  }
 });

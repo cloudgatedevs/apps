@@ -329,6 +329,111 @@ class NestStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Cloudgate receipts belong to the signed-in account. They never travel
+  // with the shared planner, member selection or the family "seen" set.
+  bool get canUseAlerts => kIsWeb && !demo && phase == Phase.planner;
+  bool get _alertsActive =>
+      !_disposed && !signingOut && !demo && phase == Phase.planner &&
+      canUseAlerts && _actorKey != null && _householdId != null;
+  int _alertsEpoch = 0, _countRequest = 0, _alertSkip = 0;
+  int? unreadAlerts;
+  bool moreAlerts = false, loadingAlerts = false;
+  String? alertsError;
+  List<Json> accountAlerts = const [];
+
+  void _forgetAlerts() {
+    _alertsEpoch++;
+    _countRequest++;
+    _alertSkip = 0;
+    unreadAlerts = null;
+    alertsError = null;
+    moreAlerts = loadingAlerts = false;
+    accountAlerts = const [];
+  }
+
+  bool _alertSession(Json result, int epoch) {
+    if (!_alertsActive || epoch != _alertsEpoch) return false;
+    if (result['error'] != 'session') return true;
+    expireMobile();
+    return false;
+  }
+
+  Future<void> refreshAlertCount() async {
+    if (!_alertsActive || loadingAlerts) return;
+    final epoch = _alertsEpoch, request = ++_countRequest;
+    final data = await _call('alertCount');
+    if (request != _countRequest || !_alertSession(data, epoch)) return;
+    final n = data['unreadCount'];
+    if (data['ok'] == true && n is int && n >= 0 && n != unreadAlerts) {
+      unreadAlerts = n;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> refreshAlerts({bool more = false}) async {
+    if (!_alertsActive || loadingAlerts || (more && !moreAlerts)) return false;
+    final epoch = _alertsEpoch, skip = more ? _alertSkip : 0;
+    loadingAlerts = true;
+    alertsError = null;
+    notifyListeners();
+    final result = await _call('alerts', {'skip': skip});
+    if (!_alertSession(result, epoch)) return false;
+    final items = result['items'], total = result['totalCount'];
+    if (result['ok'] == true && total is int && total >= 0 &&
+        items is List && items.length <= 20 &&
+        items.every((row) => row is Json && row['id'] is String &&
+            row['title'] is String && row['body'] is String &&
+            row['creationTime'] is String && DateTime.tryParse(row['creationTime']) != null &&
+            (row['readAtUtc'] == null || row['readAtUtc'] is String))) {
+      // New deliveries can move the page boundary between reads.
+      final byId = <String, Json>{
+        if (more) for (final row in accountAlerts) row['id']: row,
+        for (final row in items.cast<Json>()) row['id']: row,
+      };
+      accountAlerts = List.unmodifiable(byId.values);
+      _alertSkip = skip + items.length;
+      moreAlerts = items.isNotEmpty && _alertSkip < total;
+    } else {
+      alertsError = 'Couldn’t load Cloudgate alerts. Try again.';
+    }
+    loadingAlerts = false;
+    notifyListeners();
+    if (alertsError == null) unawaited(refreshAlertCount());
+    return alertsError == null;
+  }
+
+  Future<bool> markAlertRead(String id) async {
+    if (!_alertsActive || loadingAlerts ||
+        !accountAlerts.any((row) => row['id'] == id && row['readAtUtc'] == null &&
+            row['isRead'] != true)) {
+      return false;
+    }
+    final epoch = _alertsEpoch;
+    _countRequest++;
+    loadingAlerts = true;
+    alertsError = null;
+    notifyListeners();
+    final result = await _call('alertRead', {'id': id});
+    if (!_alertSession(result, epoch)) return false;
+    if (result['ok'] == true && result['read'] == true) {
+      // /read acknowledges the receipt but supplies no timestamp. Fetch the
+      // authoritative count separately, including other apps and devices.
+      accountAlerts = List.unmodifiable([
+        for (final row in accountAlerts)
+          if (row['id'] == id)
+            {...row, 'isRead': true}
+          else
+            row,
+      ]);
+    } else {
+      alertsError = 'Couldn’t confirm the read status. Refresh alerts to check.';
+    }
+    loadingAlerts = false;
+    notifyListeners();
+    unawaited(refreshAlertCount());
+    return alertsError == null;
+  }
+
   String? inviteCode, error;
   bool demo = false, busy = false, owner = false;
   int _version = 0, _generation = 0;
@@ -359,6 +464,7 @@ class NestStore extends ChangeNotifier {
   }
 
   void _forgetHousehold() {
+    _forgetAlerts();
     localAgenda = const [];
     _checkReason = null;
     _timer?.cancel();
@@ -607,7 +713,10 @@ class NestStore extends ChangeNotifier {
       _preference.clear();
       _identityName = '';
     }
-    if (different) _seen.clear();
+    if (different) {
+      _seen.clear();
+      _forgetAlerts();
+    }
     if (different || phase != Phase.planner || _version != home['version']) {
       _plan = home['plan'] as Json;
       _snapshot[_plan] = Object();
@@ -1013,6 +1122,7 @@ class NestStore extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _forgetAlerts();
     takeInvitation();
     _timer?.cancel();
     super.dispose();

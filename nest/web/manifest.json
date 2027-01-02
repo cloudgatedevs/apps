@@ -1,1 +1,1 @@
-{"name":"Nest Family Planner","short_name":"Nest","start_url":"./","display":"standalone","background_color":"#faf9ff","theme_color":"#6541dc","description":"Your household calendar, tasks, lists and study decks."}
+{"name":"Nest Family Planner","short_name":"Nest","id":"/","start_url":"/","scope":"/","display":"standalone","launch_handler":{"client_mode":"focus-existing"},"background_color":"#faf9ff","theme_color":"#6541dc","description":"Your household calendar, tasks, lists and study decks."}

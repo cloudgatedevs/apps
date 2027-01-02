@@ -90,6 +90,7 @@ for(const target of ['sbx','prod']) test(target+' direct routes, login, notifica
   assert.deepEqual(connectSources(config).split(' '),[
     idp+'Refresh',idp+'Logout',
     ...['status','register','unregister'].map(op=>idp+'notifications/push/'+op),
+    idp+'notifications/unread-count',idp+'notifications/list',idp+'notifications/read',
     ...['state','household','save'].map(op=>'https://fictional.api.cloudgate.dev/'+path+op)
   ]);
   const flags=plan(version,config)[1].filter(x=>x.includes('NEST_MCP_URL'));

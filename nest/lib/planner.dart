@@ -521,9 +521,18 @@ class _PlannerState extends State<PlannerScreen> with WidgetsBindingObserver {
     filter = _personal = store.personalProfileId;
     WidgetsBinding.instance.addObserver(this);
     _scheduleClock();
+    if (store.canUseAlerts) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refreshBell();
+      });
+    }
     if (store.canManagePush) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _offerNotifications());
     }
+  }
+
+  void _refreshBell() {
+    if (store.canUseAlerts && !store.demo) unawaited(store.refreshAlertCount());
   }
 
   void _scheduleClock() {
@@ -533,6 +542,9 @@ class _PlannerState extends State<PlannerScreen> with WidgetsBindingObserver {
         Duration(seconds: now.second, milliseconds: now.millisecond);
     _timer = Timer(delay, () {
       _checkDate();
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        _refreshBell();
+      }
       _scheduleClock();
     });
   }
@@ -552,6 +564,7 @@ class _PlannerState extends State<PlannerScreen> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       _timer.cancel();
       _checkDate();
+      _refreshBell();
       _scheduleClock();
     }
   }

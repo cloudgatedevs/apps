@@ -46,8 +46,8 @@ test('self-contained source, SDK lock, install metadata and Flutter output',()=>
       'assets/assets/fonts/NestNumerals-LICENSE.txt','assets/assets/fonts/NotoColorEmoji-LICENSE.txt'])
     assert(paths.outputs.includes(name),name);
   assert.throws(()=>source('../package.json'));
-  checkBudget(16_910_000);
-  assert.throws(()=>checkBudget(16_910_001));
+  checkBudget(16_925_000);
+  assert.throws(()=>checkBudget(16_925_001));
 });
 
 test('only rendered Sandbox bindings and allocated controller paths are accepted',()=>{
@@ -96,13 +96,14 @@ test('MCP setup is optional, bound to this Sandbox and never a browser API',()=>
     assert.throws(()=>setup(url));
 });
 
-test('only the eight declared URLs appear in the rendered connection policy',()=>workspace(dir=>{
+test('only the eleven declared URLs appear in the rendered connection policy',()=>workspace(dir=>{
   const staged=stageSources(dir,sample);
   const html=file(dir,'web/index.html').toString();
   const urls=html.match(/https:\/\/[^\s"]+/g);
   assert.deepEqual(urls,[
     sample.gateway+'/api/idp/fictional/Refresh',sample.gateway+'/api/idp/fictional/Logout',
     ...['status','register','unregister'].map(op=>sample.gateway+'/api/idp/fictional/notifications/push/'+op),
+    ...['unread-count','list','read'].map(op=>sample.gateway+'/api/idp/fictional/notifications/'+op),
     ...['state','household','save'].map(route=>sample.proxy+'/sbx/nest-2/'+route)
   ]);
   assert.equal(urls.join(' '),connectSources(sample));
@@ -136,6 +137,10 @@ test('a repeat build replaces exactly its own output and rejects unrelated files
   data['vendor/nest.js']=Buffer.from('nestSessionEnded');
   data['flutter_bootstrap.js']=Buffer.from('"useLocalCanvasKit":true');
   data['assets/NOTICES']=source('licenses/web-additions.txt');
+  for(const name of ['nest-push.js','manifest.json']) {
+    assert.throws(()=>publishLocal(data,out),new RegExp('Stale notification asset '+name));
+    data[name]=source('web/'+name);
+  }
   assert.throws(()=>publishLocal(data,out),/Renderer/);
   data['flutter_bootstrap.js']=Buffer.concat([data['flutter_bootstrap.js'],source('web/flutter_bootstrap.js')]);
   publishLocal(data,out);

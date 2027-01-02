@@ -42,6 +42,7 @@ List<String> _changedDetails(Json suggestion, Json event) => [
 extension _Review on _PlannerState {
   void alerts() {
     store.markInboxSeen();
+    _refreshBell();
     panel('Family inbox', (p) {
       final queue = pending;
       final tasks =
@@ -59,6 +60,19 @@ extension _Review on _PlannerState {
               .toList()
             ..sort(_byDate);
       return [
+        if (store.canUseAlerts && !store.demo) ...[
+          _tile(
+            _icon(Icons.notifications_none_rounded),
+            'Cloudgate alerts',
+            _accountInbox,
+            subtitle: store.unreadAlerts == null
+                ? 'Your account'
+                : 'Your account · ${store.unreadAlerts} unread',
+            outlineOnFocus: true,
+          ),
+          _divider,
+          _gap,
+        ],
         if (queue.isNotEmpty) ...[
           _tile(
             _icon(Icons.inbox_outlined),
@@ -92,6 +106,7 @@ extension _Review on _PlannerState {
           _button(
             'Refresh inbox',
             () => p.run(() async {
+              _refreshBell();
               final refreshed = await store.refresh();
               if (refreshed && p.mounted) store.markInboxSeen();
               return refreshed;
@@ -136,6 +151,92 @@ extension _Review on _PlannerState {
       ];
     });
   }
+
+  bool _isAlertRead(Json alert) =>
+      alert['readAtUtc'] != null || alert['isRead'] == true;
+
+  String _alertStatus(Json alert) {
+    final time = DateTime.parse(alert['creationTime']).toLocal();
+    final status = _isAlertRead(alert) ? 'Read' : 'Unread';
+    return '$status · ${_day(time, 'd MMM y, HH:mm')}';
+  }
+
+  List<Widget> get _alertProgress => [
+    if (store.loadingAlerts)
+      const LinearProgressIndicator(semanticsLabel: 'Updating alerts')
+    else if (store.alertsError != null)
+      Semantics(
+        liveRegion: true,
+        child: _detail(store.alertsError!, color: _danger),
+      ),
+  ];
+
+  void _accountInbox() {
+    unawaited(store.refreshAlerts());
+    panel(
+      'Cloudgate alerts',
+      (p) => [
+        _detail(
+          'Alerts from all apps in this Cloudgate workspace and environment. You always see your own alerts, even in another family member’s view.',
+        ),
+        _gap,
+        _button(
+          store.alertsError == null ? 'Refresh alerts' : 'Try again',
+          store.loadingAlerts ? null : () => store.refreshAlerts(),
+          secondary: true,
+          icon: Icons.sync,
+        ),
+        _gap,
+        ..._alertProgress,
+        if (!store.loadingAlerts &&
+            store.alertsError == null &&
+            store.accountAlerts.isEmpty)
+          _detail('No alerts yet.'),
+        for (final alert in store.accountAlerts) ...[
+          _tile(
+            _isAlertRead(alert)
+                ? _icon(Icons.drafts_outlined, _muted)
+                : _icon(Icons.mark_email_unread_outlined),
+            alert['title'],
+            () => _openAlert(alert['id']),
+            subtitle: _alertStatus(alert),
+            outlineOnFocus: true,
+          ),
+          _divider,
+        ],
+        if (store.moreAlerts) ...[
+          _gap,
+          _button(
+            'Load more',
+            store.loadingAlerts ? null : () => store.refreshAlerts(more: true),
+            secondary: true,
+          ),
+        ],
+      ],
+    );
+  }
+
+  // Resolve by ID on every rebuild. Never keep a copy of message text in the
+  // route, interpret links, or mark a receipt just because a panel opened.
+  void _openAlert(String id) => panel('Cloudgate alert', (p) {
+    final alert = _find(store.accountAlerts, id);
+    if (alert == null) return [_detail('This alert is no longer available.')];
+    return [
+      _title(alert['title']),
+      _tiny,
+      Semantics(liveRegion: true, child: _detail(_alertStatus(alert))),
+      _gap,
+      Text(alert['body'], style: _type(17, weight: 500)),
+      _gap,
+      ..._alertProgress,
+      if (!_isAlertRead(alert))
+        _button(
+          'Mark as read',
+          store.loadingAlerts ? null : () => store.markAlertRead(id),
+          icon: Icons.check_rounded,
+        ),
+    ];
+  });
 
   Future<void> _suggestCheckIn(_PanelState p) async {
     final sunday = _shift(today, 7 - (today.weekday % 7));

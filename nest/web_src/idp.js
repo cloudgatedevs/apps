@@ -121,31 +121,37 @@ export function openClient(onEnd) {
       throw failure(code);
     }
     if (!valid()) { endIfExpired(); throw failure(); }
-    const data = unpack(reply);
+    return safeData(unpack(reply));
+  }
+  function safeData(data) {
     const raw = JSON.stringify(data);
     if ([...vault.values()].some(v=>v.length>12 && raw.includes(v)) ||
         /"(?:access_?token|refresh_?token|authorization|id_?token|cookie)"\s*:/i.test(raw)) throw failure();
     return data;
   }
   async function notification(action, subscription) {
-    if (!valid() || !['status','register','unregister'].includes(action)) throw failure();
-    if (!await auth.ensureAccessToken() || !valid()) throw failure();
-    watch();
-    const body = {platform:'web',environment:'__NEST_ENV__',appId:new URL(origin).hostname};
+    if (!['status','register','unregister'].includes(action)) throw failure();
+    const body = {platform:'web',appId:new URL(origin).hostname};
     if (action !== 'status') {
       const {endpoint,keys:{auth:secret,p256dh}} = subscription.toJSON();
       body.subscription = {endpoint,keys:{auth:secret,p256dh}};
     }
+    return notificationPost('push/'+action,body);
+  }
+  async function notificationPost(action, fields, inScope=()=>true) {
+    if (!valid() || !inScope() || !await auth.ensureAccessToken() || !valid() || !inScope()) throw failure();
+    watch();
+    const body = {...fields,environment:'__NEST_ENV__'};
     const headers = {...auth.authHeader(),'Content-Type':'application/json'};
     if (!headers.Authorization) throw failure();
-    const response = await fetch(idp+'notifications/push/'+action, {
+    const response = await fetch(idp+'notifications/'+action, {
       method:'POST',headers,body:JSON.stringify(body),credentials:'omit',
       redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(10000),
     });
-    if (!valid() || response.status === 401) throw failure();
+    if (!valid() || !inScope() || response.status === 401) throw failure();
     if (!response.ok) throw failure(response.status === 403 ? 'denied' : 'unavailable');
     const json = await response.json();
-    if (!valid()) throw failure();
+    if (!valid() || !inScope()) throw failure();
     if (json?.success === false) throw failure('unavailable');
     return json?.result ?? json;
   }
@@ -165,6 +171,13 @@ export function openClient(onEnd) {
     },
     login:()=>begin(false), signup:()=>begin(true),
     get:path=>request(path), post:request,
+    async alert(op,input,inScope) {
+      if (op==='alertCount') return notificationPost('unread-count',{},inScope);
+      if (op==='alertRead') return notificationPost('read',{id:input.id},inScope);
+      if (op==='alerts') return safeData(await notificationPost('list',{skip:input.skip,take:20},inScope));
+      throw failure('invalid');
+    },
+    badge:count=>push.badge(count),
     pushOffer:()=>push.offer(),
     pushStatus:()=>push.status(), pushEnable:()=>push.enable(), pushDisable:()=>push.disable(),
     async logout() {

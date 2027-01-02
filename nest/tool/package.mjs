@@ -65,9 +65,10 @@ export function assemble(web,config) {
   assert(!data['index.html'].includes('__NEST_CONNECT__'));
   return data;
 }
-// Review increases to the web bundle size separately.
+// The account inbox, badge and installed-app launch logic add ~16 kB to
+// the 16,903,456 byte direct Sandbox fixture. Keep the same 39-file package.
 export function checkBudget(total) {
-  assert(Number.isSafeInteger(total) && total>0 && total<=16_910_000,'Review Sandbox source-build size');
+  assert(Number.isSafeInteger(total) && total>0 && total<=16_925_000,'Review Sandbox source-build size');
 }
 export function inspect(data){
   const names=paths.outputs;
@@ -82,6 +83,8 @@ export function inspect(data){
     tree.update(k).update('\0').update(Buffer.from(digest,'hex'));
   }
   const main=data['main.dart.js'].toString(),boot=data['flutter_bootstrap.js'].toString();
+  for (const name of ['nest-push.js','manifest.json'])
+    assert(data[name].equals(source('web/'+name)),'Stale notification asset '+name);
   for(const s of ['nestCall','Create an account','Continue with Cloudgate','nestSessionEnded'])assert(main.includes(s),'Missing app marker '+s);
   assert(!/localhost|127\.0\.0\.1|\/prod\/|\/prd\/|access_token|refresh_token|fixture\.js|deviceOnly/i.test(main),'Unapproved planner marker');
   for(const s of ['"useLocalCanvasKit":true',"canvasKitVariant: 'full'","new URL('canvaskit/',document.baseURI)","new URL('assets/fonts/fallback/',document.baseURI)"])assert(boot.includes(s),'Renderer changed: '+s);

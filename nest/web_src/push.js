@@ -4,6 +4,18 @@ const scope = '/nest-alerts/';
 const worker = '/nest-push.js';
 const fail = code => Object.assign(new Error('Browser alerts unavailable'), {code});
 
+// Only the dedicated same-origin worker may ask about presentation mode.
+// Never expose a session, link, profile or household to another window.
+function displayMode(event) {
+  if (event.data !== 'nest-display-mode' || event.origin !== location.origin ||
+      event.source?.scriptURL !== location.origin + worker || self !== top ||
+      ![location.origin+'/',location.origin+'/#/'].includes(location.href)) return;
+  event.ports?.[0]?.postMessage(navigator.standalone === true ||
+    globalThis.matchMedia?.('(display-mode: standalone)').matches === true);
+}
+try { globalThis.navigator?.serviceWorker?.addEventListener?.('message', displayMode); }
+catch { /* Browser storage policy must not prevent sign-in. */ }
+
 function decodeKey(value) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{87}$/.test(value)) throw fail('push_failed');
   const bytes = Uint8Array.from(atob(value.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0));
@@ -48,8 +60,11 @@ async function ready() {
 }
 
 export function createPush(request, valid, identity) {
-  const supported = globalThis.isSecureContext && !!globalThis.navigator?.serviceWorker &&
-    !!globalThis.Notification && !!globalThis.PushManager;
+  let supported = false;
+  try {
+    supported = globalThis.isSecureContext && !!globalThis.navigator?.serviceWorker &&
+      !!globalThis.Notification && !!globalThis.PushManager;
+  } catch { /* Storage denied. */ }
   const check = () => { if (!valid()) throw fail('session'); };
   // Only retain an opaque account marker and registration time. No bearer,
   // subscription endpoint or key is persisted by Nest.
@@ -65,6 +80,21 @@ export function createPush(request, valid, identity) {
     return result;
   }
   let key;
+  let lastCount;
+  function sendBadge(reg,count) {
+    reg?.active?.postMessage?.({type:'nest-badge',count});
+  }
+  function badge(count) {
+    if (!supported || !Number.isInteger(count) || count<0 || count>2147483647) return;
+    lastCount = count;
+    return exclusive(async()=>{
+      const account = await owner();
+      const reg = await existing();
+      if (!valid() || count !== lastCount || Notification.permission !== 'granted' ||
+          !localStorage.getItem(marker)?.startsWith(account+':')) return;
+      sendBadge(reg,count);
+    }).catch(()=>{});
+  }
   async function status() {
     key = null;
     const result = await request('status');
@@ -120,8 +150,13 @@ export function createPush(request, valid, identity) {
         if ((await request('register',sub))?.registered !== true) throw fail('push_failed');
         check();
         localStorage.setItem(marker, account+':'+Date.now());
+        if (lastCount !== undefined) {
+          try { sendBadge(reg,lastCount); } catch { /* Optional OS badge. */ }
+        }
       } catch (error) {
-        if (created) await remove(sub,valid());
+        // A rejected or lost registration can also make unregister fail.
+        // Await rollback but report the original failure, including session expiry.
+        if (created) await remove(sub,valid()).catch(()=>{});
         throw error;
       }
       return {configured:true,supported:true,enabled:true,subscribed:true,permission};
@@ -132,11 +167,20 @@ export function createPush(request, valid, identity) {
     return exclusive(async()=>{
       const stored = localStorage.getItem(marker);
       const mine = stored?.startsWith(await owner()+':');
-      if ((reason === 'init' && mine) || (reason === 'logout' && !mine)) return;
+      if (reason === 'logout' && !mine) return;
       const reg = await existing();
+      if (reason === 'init' && mine) {
+        // This worker is deliberately outside the page scope. Check for
+        // upgrades without replacing the existing device subscription.
+        try { reg?.update?.().catch(()=>{}); } catch { /* Offline. */ }
+        return;
+      }
       const sub = await reg?.pushManager?.getSubscription();
       check();
-      if (reason === 'disable' || stored || sub) await remove(sub,mine);
+      if (reason === 'disable' || stored || sub) {
+        try { sendBadge(reg,0); } catch { /* Keep revocation independent. */ }
+        await remove(sub,mine);
+      }
     });
   }
   // A redirect usually consumes user activation. In that case return a
@@ -169,7 +213,7 @@ export function createPush(request, valid, identity) {
     });
   }
   return {
-    status, enable, offer,
+    status, enable, offer, badge,
     async disable() {
       await cleanup('disable');
       return {configured:!!key,supported:!!supported,enabled:false,subscribed:false,

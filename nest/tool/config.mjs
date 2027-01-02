@@ -138,5 +138,6 @@ export function connectSources({gateway, idpApi=gateway, tenant, proxy, project,
   const workflows = proxy + '/' + environment + '/' + project + '/';
   return [idp+'Refresh',idp+'Logout',
     ...['status','register','unregister'].map(action=>idp+'notifications/push/'+action),
+    ...['unread-count','list','read'].map(action=>idp+'notifications/'+action),
     ...['state','household','save'].map(route=>workflows+route)].join(' ');
 }

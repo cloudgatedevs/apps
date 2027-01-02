@@ -3,6 +3,7 @@ part of 'planner.dart';
 extension _Home on _PlannerState {
   Widget header(bool wide) {
     final roomy = MediaQuery.sizeOf(context).width >= 1000;
+    final unread = store.unreadAlerts ?? 0;
     final logo = InkWell(
       onTap: () => go(0),
       borderRadius: BorderRadius.circular(16),
@@ -113,17 +114,44 @@ extension _Home on _PlannerState {
                 child: const Text('Demo'),
               ),
             IconButton(
-              tooltip: 'Notifications',
+              tooltip: [
+                'Notifications',
+                if (unread > 0) _count(unread, 'unread Cloudgate alert'),
+                if (store.inboxUnread) 'New family updates',
+              ].join(' · '),
               style: _focusOutline,
               onPressed: alerts,
-              icon: Badge(
-                isLabelVisible: store.inboxUnread,
-                backgroundColor: const Color(0xffef2339),
-                smallSize: 10,
-                child: Icon(
-                  Icons.notifications_none_rounded,
-                  size: wide ? 30 : 34,
-                  color: _ink,
+              icon: ExcludeSemantics(
+                child: Badge(
+                  isLabelVisible: unread > 0,
+                  backgroundColor: _danger,
+                  textColor: _white,
+                  offset: const Offset(-4, -4),
+                  // The compact count must not cover the adjacent account
+                  // button. The tooltip and inbox give the full count.
+                  label: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: 24,
+                      maxHeight: 18,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(unread > 99 ? '99+' : '$unread'),
+                    ),
+                  ),
+                  child: Badge(
+                    isLabelVisible: store.inboxUnread,
+                    alignment: unread > 0
+                        ? Alignment.topLeft
+                        : Alignment.topRight,
+                    backgroundColor: const Color(0xffef2339),
+                    smallSize: 10,
+                    child: Icon(
+                      Icons.notifications_none_rounded,
+                      size: wide ? 30 : 34,
+                      color: _ink,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -707,9 +735,18 @@ extension _Home on _PlannerState {
                   const SizedBox(width: 18)
                 else
                   const SizedBox(width: 8),
-                Text(
-                  _day(day, day.year == today.year ? 'EEE, d MMM' : 'd MMM y'),
-                  style: _type(wide ? 21 : 18, weight: 700),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width / 2,
+                  ),
+                  child: Text(
+                    _day(
+                      day,
+                      day.year == today.year ? 'EEE, d MMM' : 'd MMM y',
+                    ),
+                    textAlign: TextAlign.end,
+                    style: _type(wide ? 21 : 18, weight: 700),
+                  ),
                 ),
                 if (wide) ...[
                   const Spacer(),
