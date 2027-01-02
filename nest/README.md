@@ -23,14 +23,20 @@ The public starter supports **Sandbox only**. Keep custom URLs, direct workflow 
 | Setting | Value |
 | --- | --- |
 | Install | `npm ci` with the included lockfile and development dependencies |
-| Sandbox build | `npm run build:dev` |
+| Sandbox starter build | `npm run build:starter` |
 | Output | `dist/` under the project root |
 | Toolchain | Node.js 24, Flutter 3.50.4, Dart 3.14.4, cached pub dependencies |
 | Client | @cloudgatedevs/cloudgate-client 0.9.0 |
 
-The build reads the eight required installation fields and an optional MCP URL in `.env.development`. It requires the hosted Cloudgate Hub, a matching tenant API and gateway, the generated Cloudgate app origin, a Sandbox app ID and the allocated Nest controller. Missing or unresolved required settings stop the build. The production command deliberately fails. The developer server reports readiness only. Check sign-in at the assigned top-level HTTPS address.
+The build reads the eight required installation fields and an optional MCP URL in `.env.development`. It requires the hosted Cloudgate Hub, a matching tenant API and gateway, the generated Cloudgate app origin, a Sandbox app ID and the allocated Nest controller. Missing or unresolved required settings stop the build. The starter rejects production builds. The developer server reports readiness only. Check sign-in at the assigned top-level HTTPS address.
 
 Run `npm test` with the locked dependencies available for offline SDK, callback, boundary and packaging checks. Run `python -B -m unittest discover -s backend-tests -v` for the template and script checks. From this directory, `npm run cloudgate:package` regenerates the workflow template after editing the source scripts. These checks use synthetic inputs and do not execute SQL or sign in to Cloudgate.
+
+### Existing Git-linked apps
+
+Use a separate checkout per direct-workflow target. From `<clone>/nest` run `npm run build:dev` for Sandbox or `npm run build` for Production. Both write to `dist/`. Keep the App Store starter on `npm run build:starter`.
+
+Place public bindings in `nest-profiles/<clone>.env` beside the checkouts. Put the reviewed SHA-256 in `nest-profiles/<clone>.sha256` as 64 lowercase hexadecimal digits, two spaces and the filename `<clone>.env`. See the [fictional fixtures](./tool/fiction.mjs) for the fields. Keep both files outside Git and restrict write access. Never include credentials. A renamed clone needs its own reviewed pair.
 
 ## Try the family flow
 
@@ -56,7 +62,7 @@ For a live test, use an isolated test identity with no unrelated devices. A Clou
 
 The starter installs only the household workflows. The [assistant examples](./.template/optional/) are separate. Before enabling setup instructions, verify that the Sandbox server has private, sign-in-required tools named `nest_agenda` and `nest_suggest` for **this installation’s household data**. Check the full list of tools to which users will grant access. Prefer a dedicated toolset if the default URL exposes unrelated tools.
 
-Copy the exact Sandbox URL from **Cloudgate Hub → API MCP → Connect AI**. Add `VITE_NEST_MCP_URL` to the installation’s `.env.development` and rebuild with `npm run build:dev`. The following example uses a fictional tenant and toolset.
+Copy the exact Sandbox URL from **Cloudgate Hub → API MCP → Connect AI**. Add `VITE_NEST_MCP_URL` to the installation’s `.env.development` and rebuild with `npm run build:starter`. The following example uses a fictional tenant and toolset.
 
 ```dotenv
 VITE_NEST_MCP_URL=https://fictional.mcp.cloudgate.dev/sbx/nest-family

@@ -4,9 +4,9 @@ import {installed} from './config.mjs';
 import {root} from './package.mjs';
 import {release} from './plan.mjs';
 
-const [target,pin]=process.argv.slice(2);
-assert(process.argv.length===4,'Specify one installed target and its reviewed profile SHA-256');
-const config=installed(target,pin);
+assert(process.argv.length===3,'Installed build commands take no arguments');
+const target=process.argv[2];
+const config=installed(target);
 execFileSync(process.execPath,['--test','web_src/contract.test.mjs','web_src/push-worker.test.mjs',
   'tool/package.test.mjs','tool/installed.test.mjs'],{
   cwd:root,stdio:'inherit',env:{...process.env,NEST_TEST_TARGET:target}

@@ -25,7 +25,8 @@ class NestCatalogTests(unittest.TestCase):
         self.assertEqual(app['version'], pkg['version'])
         self.assertEqual(pkg['version'], lock['version'])
         self.assertEqual(pkg['cloudgate']['framework'], 'flutter-web')
-        self.assertEqual(app['build']['devBuildCommand'], 'npm run build:dev')
+        self.assertEqual(app['build']['devBuildCommand'], 'npm run build:starter')
+        self.assertEqual(app['build']['buildCommand'], 'npm run build:starter:prod')
         self.assertEqual(app['build']['outputDir'], 'dist')
         for item in json.loads((NEST / 'tool/paths.json').read_bytes())['inputs']:
             self.assertTrue((NEST / item).resolve().is_relative_to(NEST))

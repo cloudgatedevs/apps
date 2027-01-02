@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {lstatSync,readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {basename,dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 // Strict data only. No executable dotenv syntax or process overrides.
 function bindings(text) {
@@ -83,22 +85,34 @@ export function parseInstalled(text,target,context={}) {
   assert(context.VITE_CLOUDGATE_BUILD_PREVIEW!=='true','Installed builds cannot run on preview hosts');
   for(const [key,value] of Object.entries({
     VITE_IDP_TENANCY_NAME:tenant,VITE_CLOUDGATE_WEB_APP_ID:app,
-    VITE_IDP_RETURN_URL:returnUrl,VITE_CLOUDGATE_API_ENV:prod?'prd':'sbx'
+    VITE_IDP_RETURN_URL:returnUrl,VITE_CLOUDGATE_API_ENV:prod?'prd':'sbx',
+    VITE_IDP_BASE_URL:hub,VITE_IDP_API_URL:idpApi,VITE_CLOUDGATE_API_URL:gateway,
+    VITE_CLOUDGATE_API_PROJECT:project,VITE_NEST_MCP_URL:mcpUrl
   })) assert(context[key]===undefined || context[key]===value,'Conflicting app context');
   const origin=returnUrl.slice(0,-1);
   return Object.freeze({origin,tenant,hub,mcpUrl,idpApi,gateway,proxy:gateway,project,environment:target});
 }
 
-// The saved app command pins the complete reviewed file, including app ID,
-// return URL and controller. Do not publish the pin or the ID in browser code.
-export function installed(target,pin,dir=new URL('../',import.meta.url)) {
+// Ordinary Web Apps builds run in <workspace>/<clone>/nest. Keep both the
+// reviewed profile and its checksum outside the tree that Git updates.
+export function installed(target,dir=fileURLToPath(new URL('../',import.meta.url)),context=process.env) {
   assert(target==='sbx' || target==='prod','Unknown installed target');
-  assert(/^[a-f0-9]{64}$/.test(pin),'Expected a reviewed profile SHA-256');
-  const path=new URL('.env.nest-'+target,dir);
-  assert(lstatSync(path).isFile(),'Expected a regular installed profile');
-  const bytes=readFileSync(path);
-  assert(createHash('sha256').update(bytes).digest('hex')===pin,'Installed profile does not match this build');
-  return parseInstalled(bytes.toString('utf8'),target,process.env);
+  const repo=dirname(dir), clone=basename(repo);
+  assert(basename(dir)==='nest' && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(clone) &&
+    clone!=='nest-profiles' && lstatSync(join(repo,'.git')).isDirectory(),'Expected a Nest Git clone');
+  assert(context.PROJECT===undefined || context.PROJECT===clone+'/nest','Wrong Cloudgate project');
+  const profiles=join(dirname(repo),'nest-profiles');
+  assert(lstatSync(profiles).isDirectory(),'Expected a regular profile directory');
+  const read=ext=>{
+    const path=join(profiles,clone+ext);
+    assert(lstatSync(path).isFile(),'Expected a regular profile file');
+    return readFileSync(path);
+  };
+  const bytes=read('.env');
+  const digest=createHash('sha256').update(bytes).digest('hex');
+  const pin=read('.sha256').toString('utf8').replace(/\r?\n$/,'');
+  assert(pin===digest+'  '+clone+'.env','Profile or checkout does not match the reviewed checksum');
+  return parseInstalled(bytes.toString('utf8'),target,context);
 }
 
 export function bridgeOptions({environment='sbx',mcpUrl,...client}) {

@@ -50,8 +50,8 @@
   ],
   "build": {
     "installCommand": "npm ci",
-    "buildCommand": "npm run build",
-    "devBuildCommand": "npm run build:dev",
+    "buildCommand": "npm run build:starter:prod",
+    "devBuildCommand": "npm run build:starter",
     "outputDir": "dist"
   },
   "workflows": {

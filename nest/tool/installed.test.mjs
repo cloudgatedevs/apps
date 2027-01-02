@@ -1,10 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {join,sep} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {join} from 'node:path';
 import {bridgeOptions,connectSources,installed,parseInstalled} from './config.mjs';
 import {directFixture,directSample,sample} from './fiction.mjs';
 import {root,sha,source} from './package.mjs';
@@ -13,15 +12,15 @@ import {plan} from './plan.mjs';
 const version={frameworkVersion:'3.50.4',dartSdkVersion:'3.14.4'};
 const sbx=directFixture('sbx'),prod=directFixture('prod');
 
-test('the installed commands are opt-in and the starter stays Sandbox-only',()=>{
+test('the installed commands fix the target and the starter has a separate Sandbox route',()=>{
   const {scripts}=JSON.parse(source('package.json'));
-  assert.equal(scripts.build,'node tool/no-production.mjs');
-  assert.equal(scripts['build:dev'],'node tool/build.mjs');
-  for(const target of ['sbx','prod'])
-    assert.equal(scripts['build:installed:'+target],'node tool/build-installed.mjs '+target);
+  assert.equal(scripts['build:dev'],'node tool/build-installed.mjs sbx');
+  assert.equal(scripts.build,'node tool/build-installed.mjs prod');
+  assert.equal(scripts['build:starter'],'node tool/build.mjs');
+  assert.equal(scripts['build:starter:prod'],'node tool/no-production.mjs');
   for(const args of [['tool/no-production.mjs'],['tool/build.mjs','prod'],
-    ['tool/build-installed.mjs','prod'],['tool/build-installed.mjs','sbx','abc'],
-    ['tool/build-installed.mjs','prod','a'.repeat(64),'extra']])
+    ['tool/build-installed.mjs'],['tool/build-installed.mjs','unknown'],
+    ['tool/build-installed.mjs','prod','sbx'],['tool/build-installed.mjs','sbx','a'.repeat(64)]])
     assert.throws(()=>execFileSync(process.execPath,args,{cwd:root,stdio:'pipe'}));
 });
 
@@ -52,21 +51,36 @@ test('cross-target, arbitrary, missing and unsafe installed bindings stop the bu
   assert.throws(()=>bridgeOptions(bad));
 });
 
-test('the saved command pins app ID, origin and exact route even for otherwise valid files',()=>{
-  const dir=mkdtempSync(join(tmpdir(),'nest-profile-'));
+test('each checkout requires its reviewed sibling profile, with no fallback or target override',()=>{
+  const workspace=mkdtempSync(join(tmpdir(),'nest-verify-'));
   try {
-    const url=pathToFileURL(dir+sep);
-    const file=join(dir,'.env.nest-sbx');
-    const read=()=>installed('sbx',sha(sbx),url);
-    assert.throws(read);
+    const dir=join(workspace,'example','nest'),profiles=join(workspace,'nest-profiles');
+    mkdirSync(dir,{recursive:true});
+    mkdirSync(join(workspace,'example','.git'));
+    const read=(target='sbx',context={})=>installed(target,dir,context);
+    writeFileSync(join(dir,'.env.development'),sbx);
+    writeFileSync(join(dir,'.env.nest-sbx'),sbx);
+    assert.throws(()=>read());
+    mkdirSync(profiles);
+    const file=join(profiles,'example.env'),pin=join(profiles,'example.sha256');
     writeFileSync(file,sbx);
-    assert.deepEqual(read(),directSample('sbx'));
-    for(const other of [prod,sbx.replace('000002','000003'),sbx.replace('fiction-sbx','other'),
-      sbx.replace('api/family','api/other')]) {
+    assert.throws(()=>read());
+    writeFileSync(pin,sha(sbx)+'  other.env\n');
+    assert.throws(()=>read(),/checksum/);
+    writeFileSync(pin,sha(sbx)+'  example.env\n');
+    assert.deepEqual(read('sbx',{PROJECT:'example/nest'}),directSample('sbx'));
+    assert.throws(()=>read('prod'),/environment/);
+    assert.throws(()=>read('sbx',{PROJECT:'other/nest'}),/project/);
+    assert.throws(()=>read('sbx',{VITE_CLOUDGATE_API_PROJECT:'*'}),/context/);
+    for(const other of [sbx.replace('000002','000003'),sbx.replace('fiction-sbx','other'),
+      sbx.replace('api/family','api/other'),prod]) {
       writeFileSync(file,other);
-      assert.throws(read,/does not match/);
+      assert.throws(()=>read(),/checksum/);
     }
-  } finally { rmSync(dir,{recursive:true,force:true}); }
+    writeFileSync(pin,sha(prod)+'  example.env\r\n');
+    assert.deepEqual(read('prod'),directSample('prod'));
+    assert.throws(()=>read('sbx'),/environment/);
+  } finally { rmSync(workspace,{recursive:true,force:true}); }
 });
 
 for(const target of ['sbx','prod']) test(target+' direct routes, login, notifications and MCP are isolated',()=>{

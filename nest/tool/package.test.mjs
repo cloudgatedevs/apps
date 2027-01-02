@@ -23,7 +23,8 @@ test('self-contained source, SDK lock, install metadata and Flutter output',()=>
   assert.equal(pkg.cloudgate.framework,'flutter-web');
   assert.equal(app.version,pkg.version);
   assert.equal(app.version,JSON.parse(source('package-lock.json')).packages[''].version);
-  assert.equal(app.build.devBuildCommand,'npm run build:dev');
+  assert.equal(app.build.devBuildCommand,'npm run build:starter');
+  assert.equal(app.build.buildCommand,'npm run build:starter:prod');
   assert.equal(app.build.outputDir,'dist');
   assert.deepEqual(app.environments,['sandbox']);
   assert.equal(paths.inputs.length,43);
