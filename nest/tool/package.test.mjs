@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {join} from 'node:path';
-import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {sample,rendered} from './fiction.mjs';
 import {parseConfig,connectSources} from './config.mjs';
@@ -26,8 +26,9 @@ test('self-contained source, SDK lock, install metadata and Flutter output',()=>
   assert.equal(app.build.devBuildCommand,'npm run build:dev');
   assert.equal(app.build.outputDir,'dist');
   assert.deepEqual(app.environments,['sandbox']);
-  assert.equal(paths.inputs.length,42);
+  assert.equal(paths.inputs.length,43);
   assert.equal(new Set(paths.outputs).size,39);
+  assert(paths.outputs.includes('nest-push.js') && !paths.outputs.includes('flutter.js'));
   for(const path of paths.outputs) assert(!/^(?:\.|.*\/\.)|\.map$|\.sql$|\.dart$/.test(path));
   for(const name of ['assets/NOTICES','vendor/client-license.txt','vendor/pdfjs-license.txt',
       'assets/assets/Outfit-LICENSE.txt','assets/assets/fonts/NestHan-LICENSE.txt',
@@ -39,7 +40,11 @@ test('self-contained source, SDK lock, install metadata and Flutter output',()=>
 });
 
 test('only rendered Sandbox bindings and allocated controller paths are accepted',()=>{
-  assert.throws(()=>parseConfig(source('.env.example').toString()));
+  const placeholders=source('tool/fixture-bindings.txt');
+  const template=join(root,'.env.example');
+  if (existsSync(template))
+    assert(placeholders.equals(readFileSync(template)), 'Public binding fixture differs from the starter');
+  assert.throws(()=>parseConfig(placeholders.toString()),/Invalid or duplicate installation binding/);
   assert.throws(()=>parseConfig(''));
   assert.throws(()=>parseConfig(rendered+'\nVITE_IDP_TENANCY_NAME=another\n'));
   assert.throws(()=>parseConfig(rendered+'\nEXTRA=ignored\n'));
@@ -59,12 +64,34 @@ test('only rendered Sandbox bindings and allocated controller paths are accepted
     assert.equal(parseConfig(rendered.replace('nest-2',project)).project,project);
 });
 
-test('only the five declared URLs appear in the rendered connection policy',()=>workspace(dir=>{
+test('MCP setup is optional, bound to this Sandbox and never a browser API',()=>{
+  const base = 'https://fictional.mcp.cloudgate.dev/sbx';
+  const setup = url => parseConfig(rendered+'\nVITE_NEST_MCP_URL='+url+'\n');
+  assert.equal(sample.mcpUrl,'');
+  assert(!plan(version,sample)[1].some(arg=>arg.includes('NEST_MCP_URL')));
+  for (const url of [base,base+'/nest-family']) {
+    const config = setup(url);
+    assert.equal(config.mcpUrl,url);
+    assert(plan(version,config)[1].includes('--dart-define=NEST_MCP_URL='+url));
+    assert.equal(connectSources(config),connectSources(sample));
+  }
+  const js=execFileSync(process.execPath,[join(root,'tool/bundle.mjs')],
+    {input:JSON.stringify(setup(base))}).toString();
+  assert(!js.includes('.mcp.cloudgate.dev'));
+  for (const url of [base.replace('sbx','prod'), base.replace('fictional','other'),
+    base.replace('https:','http:'), base.replace('dev/','dev.invalid/'), base+'/',
+    base+'/a/b',base+'/..',base+'/no--dashes',base+'/'+'a'.repeat(49),
+    base+'?token=test',base+'#fragment',base.replace('://','://user@')])
+    assert.throws(()=>setup(url));
+});
+
+test('only the eight declared URLs appear in the rendered connection policy',()=>workspace(dir=>{
   const staged=stageSources(dir,sample);
   const html=file(dir,'web/index.html').toString();
   const urls=html.match(/https:\/\/[^\s"]+/g);
   assert.deepEqual(urls,[
     sample.gateway+'/api/idp/fictional/Refresh',sample.gateway+'/api/idp/fictional/Logout',
+    ...['status','register','unregister'].map(op=>sample.gateway+'/api/idp/fictional/notifications/push/'+op),
     ...['state','household','save'].map(route=>sample.proxy+'/sbx/nest-2/'+route)
   ]);
   assert.equal(urls.join(' '),connectSources(sample));

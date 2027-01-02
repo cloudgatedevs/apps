@@ -755,7 +755,7 @@ extension _Home on _PlannerState {
                   _icon(Icons.auto_awesome_outlined),
                   'ChatGPT & Claude',
                   chatGptHelp,
-                  subtitle: 'Copy prompts and import plans',
+                  subtitle: 'Connection setup and manual prompts',
                 ),
               ] else
                 agenda(),

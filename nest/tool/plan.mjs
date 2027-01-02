@@ -6,13 +6,14 @@ import {tmpdir} from 'node:os';
 import {basename,join,dirname} from 'node:path';
 import {assemble,assertSource,file,publishLocal,root,source,paths as inventory} from './package.mjs';
 
-export function plan(version) {
-  assert.equal(version.frameworkVersion,'3.50.4','Use the documented Cloudgate Linux Flutter image');
+export function plan(version, {mcpUrl} = {}) {
+  assert.equal(version.frameworkVersion,'3.50.4','Use the documented Flutter SDK');
   assert.equal(version.dartSdkVersion,'3.14.4','Unexpected Dart version');
   return [
     ['--no-version-check','pub','get','--offline','--enforce-lockfile'],
     ['--no-version-check','build','web','--no-pub','--release','--no-web-resources-cdn',
-      '--dart-define=NEST_WEB_ARABIC=true'],
+      '--dart-define=NEST_WEB_ARABIC=true',
+      ...(mcpUrl ? ['--dart-define=NEST_MCP_URL=' + mcpUrl] : [])],
   ];
 }
 export function stageSources(dest,config){
@@ -28,8 +29,8 @@ export function stageSources(dest,config){
   }
   return paths;
 }
-export function runFlutter(work,version,run) {
-  const commands=plan(version);
+export function runFlutter(work,version,run,config) {
+  const commands=plan(version,config);
   const locked=file(work,'pubspec.lock');
   for (const args of commands){
     run(args);
@@ -43,12 +44,17 @@ export function release(){
   const flutter=join(process.env.FLUTTER_ROOT||'/opt/flutter','bin');
   const version=JSON.parse(file(flutter,'cache/flutter.version.json'));
   plan(version);
+  // Windows ships flutter.bat. Invoke its prebuilt Dart snapshot directly so
+  // neither the workspace path nor installation settings pass through cmd.exe.
+  const [command,...prefix]=process.platform==='win32'
+    ? [join(flutter,'cache/dart-sdk/bin/dart.exe'),join(flutter,'cache/flutter_tools.snapshot')]
+    : [join(flutter,'flutter')];
   const work=mkdtempSync(join(tmpdir(),'nest-sbx-'));
   try {
     stageSources(work,config);
-    runFlutter(work,version,args=>execFileSync(join(flutter,'flutter'),args,{
+    runFlutter(work,version,args=>execFileSync(command,[...prefix,...args],{
       cwd:work,stdio:'inherit',env:{...process.env,CI:'true',FLUTTER_SUPPRESS_ANALYTICS:'true',DART_SUPPRESS_ANALYTICS:'true'}
-    }));
+    }),config);
     // Always use the engine, shaders, manifests and collector from this exact build.
     const files=assemble(join(work,'build/web'),config);
     const record=publishLocal(files,target);

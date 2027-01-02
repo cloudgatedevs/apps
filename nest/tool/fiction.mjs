@@ -7,6 +7,6 @@ const fields = {
   webAppId:'00000000-0000-4000-8000-000000000001', projectPath:'nest-2',
   appBaseUrl:'https://fiction-nest.app.cloudgate.dev',
 };
-export const rendered = readFileSync(new URL('../.env.example',import.meta.url),'utf8')
+export const rendered = readFileSync(new URL('./fixture-bindings.txt',import.meta.url),'utf8')
   .replace(/\{\{(\w+)\}\}/g, (_,name)=>fields[name]);
 export const sample = parseConfig(rendered);

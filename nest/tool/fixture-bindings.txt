@@ -1,0 +1,9 @@
+# Public installation bindings supplied by the Cloudgate App Store.
+VITE_IDP_BASE_URL={{hubUrl}}
+VITE_IDP_API_URL={{apiUrl}}
+VITE_IDP_TENANCY_NAME={{tenancyName}}
+VITE_CLOUDGATE_API_URL={{workflowGatewayUrl}}
+VITE_CLOUDGATE_API_ENV={{environment}}
+VITE_CLOUDGATE_WEB_APP_ID={{webAppId}}
+VITE_CLOUDGATE_API_PROJECT={{projectPath}}
+VITE_NEST_ORIGIN={{appBaseUrl}}

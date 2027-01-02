@@ -28,7 +28,7 @@ The public starter supports **Sandbox only**. Keep custom URLs, direct workflow 
 | Toolchain | Node.js 24, Flutter 3.50.4, Dart 3.14.4, cached pub dependencies |
 | Client | @cloudgatedevs/cloudgate-client 0.9.0 |
 
-The build reads only the eight rendered fields in `.env.development`. It requires the hosted Cloudgate Hub, a matching tenant API and gateway, the generated Cloudgate app origin, a Sandbox app ID and the allocated Nest controller. Missing or unresolved settings stop the build. The production command deliberately fails. The developer server reports readiness only. Check sign-in at the assigned top-level HTTPS address.
+The build reads the eight required installation fields and an optional MCP URL in `.env.development`. It requires the hosted Cloudgate Hub, a matching tenant API and gateway, the generated Cloudgate app origin, a Sandbox app ID and the allocated Nest controller. Missing or unresolved required settings stop the build. The production command deliberately fails. The developer server reports readiness only. Check sign-in at the assigned top-level HTTPS address.
 
 Run `npm test` with the locked dependencies available for offline SDK, callback, boundary and packaging checks. Run `python -B -m unittest discover -s backend-tests -v` for the template and script checks. From this directory, `npm run cloudgate:package` regenerates the workflow template after editing the source scripts. These checks use synthetic inputs and do not execute SQL or sign in to Cloudgate.
 
@@ -37,10 +37,40 @@ Run `npm test` with the locked dependencies available for offline SDK, callback,
 1. Use one dedicated tester account to create a fictional household. Add a second profile and make a test invitation. Keep the invitation private.
 2. In a separate browser profile, sign in with a different test account. Review the household and linked profile before joining. Confirm both testers can see the same plan.
 3. Assign a task, complete it in the second browser and refresh the first. Check the update and its author. Switching calendar views changes the filter. The signed-in account remains the actor.
-4. Use **Family → Assistant prompts** for copy-and-paste instructions for ChatGPT or Claude. Review generated content in Nest before confirming dates. Connecting a live assistant requires separate, reviewed setup. The [optional examples](./.template/optional/) are outside the installed workflow graph.
+4. In **Family → Assistant prompts**, choose ChatGPT or Claude. **Manual import** works without an account connection. **Connect via MCP** gives setup instructions for a separately configured server. Review suggestions in the family inbox before confirming dates.
 5. Check sign-out and removal of the second account. Confirm subsequent access is denied. Review and delete test data according to your tenant's retention policy.
 
-Only the pending return marker is kept in browser session storage. The Hub's ordinary query callback is consumed and removed from the address bar. Tokens stay in memory, so reloading can require a new sign-in. Avoid recording callback URLs in logs. Household members share plans, lists, pictures, study material added to the plan and family feedback. File parsing runs in the browser. Sharing imported content writes it to the household. Reminders are in-app while the planner is open. This web example has no native app distribution, push delivery, mail transport or preconfigured AI connector.
+Only the pending return marker is kept in browser session storage. The Hub's ordinary query callback is consumed and removed from the address bar. Tokens stay in memory, so reloading can require a new sign-in. Avoid recording callback URLs in logs. Household members share plans, lists, pictures, study material added to the plan and family feedback. File parsing runs in the browser. Sharing imported content writes it to the household. Calendar reminders are in-app while the planner is open. This web example has no native distribution, mail transport or preconfigured AI connector.
+
+## Browser notifications
+
+In a signed-in household, open **Family → Browser notifications**. This checks the Cloudgate push configuration for the assigned Sandbox hostname and the current browser subscription. It does not ask permission or register a device. **Push service configured** means Cloudgate returned a usable public application key. It does not confirm that a notification was delivered. On iOS, use the installed Home Screen web app.
+
+**Turn on notifications** asks the browser for permission and registers a subscription for this account. **Turn off notifications** unsubscribes this browser. The app also attempts cleanup on sign-out. Turn alerts off before sharing a device. A failed network request can leave a server-side record until expiry. The app stores an opaque account marker and registration time in local storage. It does not put tokens or subscription keys there. After 90 days, re-enable alerts to renew.
+
+The dedicated `/nest-push.js` worker under `/nest-alerts/` displays a generic notification. Clicking it focuses or opens Nest. Delivery depends on the Cloudgate IdP notification service and its existing per-host VAPID configuration. Scheduled calendar reminders remain in-app. The app does not create schedules or send messages.
+
+For a live test, use an isolated test identity with no unrelated devices. A Cloudgate notification may reach other apps for the same account and environment. Send only to that account, verify the browser alert and click, then turn alerts off and check that another notification does not display. Never include credentials or private family details. The automated tests simulate these services without live permissions, credentials or recipients.
+
+## Optional Sandbox MCP setup
+
+The starter installs only the household workflows. The [assistant examples](./.template/optional/) are separate. Before enabling setup instructions, verify that the Sandbox server has private, sign-in-required tools named `nest_agenda` and `nest_suggest` for **this installation’s household data**. Check the full list of tools to which users will grant access. Prefer a dedicated toolset if the default URL exposes unrelated tools.
+
+Copy the exact Sandbox URL from **Cloudgate Hub → API MCP → Connect AI**. Add `VITE_NEST_MCP_URL` to the installation’s `.env.development` and rebuild with `npm run build:dev`. The following example uses a fictional tenant and toolset.
+
+```dotenv
+VITE_NEST_MCP_URL=https://fictional.mcp.cloudgate.dev/sbx/nest-family
+```
+
+The build accepts the current tenant’s `/sbx` URL or a single toolset under it. Omit the field to leave setup unconfigured. The public URL is displayed in Flutter. It neither grants access nor adds a network destination for the browser. Never enter a token or an invitation code.
+
+1. Open **Family → Assistant prompts → Connect via MCP** and copy the server URL.
+2. In [ChatGPT Plugins](https://chatgpt.com/plugins), choose **+ → Add custom MCP server**. Create and install the Nest plugin, then select it with **@** in a new chat. See [OpenAI’s connection guide](https://developers.openai.com/api/docs/guides/custom-mcp-server).
+3. Alternatively, in [Claude Connectors](https://claude.ai/customize/connectors), use **Add → Add custom connector** or **Custom → Web**. Add and connect Nest, then enable it for the chat. See [Claude’s connection guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+4. In either client, use the URL exactly as given. Choose OAuth and automatic registration (DCR) if prompted. Sign in with the same dedicated test account as Nest and review the permissions. Workspace policy may require administrator setup.
+5. Use **Check calendar** to verify a known fictional date. **Suggest a date** asks for confirmation before submitting a pending item. Approve it in Nest and check the calendar again. Pasting text alone cannot authorize a connection.
+
+Run `flutter test --no-pub` in a prepared checkout to test registration and family creation with simulated services and the unconfigured setup. Repeat with `flutter test --no-pub --dart-define=NEST_MCP_URL=https://fictional.mcp.cloudgate.dev/sbx/nest-family` to exercise both providers’ clipboard flows. These tests do not sign in to external accounts.
 
 ## Attribution
 

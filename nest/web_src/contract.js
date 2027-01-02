@@ -132,6 +132,7 @@ export function install(readLegacy) {
     } catch { return failure('invalid'); }
     if (!record(input) || JSON.stringify(input) !== raw) return failure('invalid');
     if (!['household', 'save'].includes(op) && raw !== '{}') return failure('invalid');
+    const device = ['pushStatus','pushEnable','pushDisable'].includes(op);
     const ending = op === 'logout';
     const starting = op === 'login' || op === 'signup';
     if (current && !ending) return failure('conflict');
@@ -144,7 +145,8 @@ export function install(readLegacy) {
     } else {
       if (!active || !client) return failure('session');
       if (!ending && op !== 'state' && needsRead) return failure('review_latest');
-      if (!ending && op !== 'state' && !permitted(op, input)) return failure('invalid');
+      if (device && (!checked || !household)) return failure('denied');
+      if (!ending && !device && op !== 'state' && !permitted(op, input)) return failure('invalid');
     }
 
     // Logout can supersede an outstanding read. A stale response must never
@@ -182,6 +184,11 @@ export function install(readLegacy) {
         guest = true;
         return {ok: true};
       }
+      if (device) {
+        const state = await bound[op]();
+        if (!valid()) return failure('session');
+        return {ok:true,...state};
+      }
       const data = op === 'state' ? await bound.get('state')
         : op === 'household' ? await bound.post('household', input)
         : await bound.post('save', input);
@@ -215,6 +222,10 @@ export function install(readLegacy) {
     } catch (error) {
       if (!valid()) return failure('session');
       const code = error?.code;
+      if (device && code !== 'session') {
+        return failure(['denied','unavailable','push_blocked','push_cancelled','push_cleanup'].includes(code)
+          ? code : 'push_failed');
+      }
       if (op === 'init' && code === 'return_failed') {
         clear();
         return failure(code);
