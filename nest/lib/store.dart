@@ -98,6 +98,7 @@ bool _validReferences(Json plan) {
 }
 
 enum Phase { opening, welcome, setup, planner, failed, readOnly }
+
 enum SignOutState { idle, waiting, uncertain, checking, active }
 
 Json initialPlan(String name) => {
@@ -139,6 +140,11 @@ const _messages = {
   'native_setup': 'Mobile sign-in needs a hosted Nest service and a verified return link. Try the sample family on this build.',
   'web_only': 'Finish sign-up and use Nest in the browser. This build cannot yet return a session to the phone.',
   'return_failed': 'Sign-in didn’t finish. Start again from Nest.',
+  'push_blocked': 'Allow notifications for Nest in your browser’s site settings, then check again.',
+  'push_cancelled':
+      'Notification permission was dismissed. Check again to retry.',
+  'push_failed': 'Couldn’t confirm notification settings. Check again.',
+  'push_cleanup': 'Couldn’t confirm removal. Check again or block notifications in your browser.',
 };
 
 class NestStore extends ChangeNotifier {
@@ -209,9 +215,8 @@ class NestStore extends ChangeNotifier {
   List<String> localAgenda = const [];
   // The secure browser SDK reports session status only. In a household the
   // workflow can separately resolve a name for this signed-in actor.
-  String get displayName => _identityName.isNotEmpty
-      ? _identityName
-      : _boundName(_actorKey) ?? '';
+  String get displayName =>
+      _identityName.isNotEmpty ? _identityName : _boundName(_actorKey) ?? '';
   String? _householdId;
   String? get householdId => _householdId;
   String? _actorKey;
@@ -341,6 +346,8 @@ class NestStore extends ChangeNotifier {
         await _transport(action, jsonEncode(body ?? {})).timeout(
           action == 'signup' || action == 'login'
               ? const Duration(minutes: 11)
+              : action == 'pushEnable'
+              ? const Duration(minutes: 2)
               : const Duration(seconds: 36),
         ),
       );
@@ -403,12 +410,15 @@ class NestStore extends ChangeNotifier {
         phase = Phase.welcome;
       }
       needsReconnect = status['ok'] != true || status['signedIn'] != false;
-      error = _messages[status['error']] ??
+      error =
+          _messages[status['error']] ??
           (needsReconnect ? _messages['unavailable'] : null);
       notifyListeners();
       return;
     }
-    final label = status['name'] is String ? (status['name'] as String).trim() : '';
+    final label = status['name'] is String
+        ? (status['name'] as String).trim()
+        : '';
     _identityName = RegExp(r'^\d+$').hasMatch(label) || label.contains('@')
         ? ''
         : label;
@@ -423,8 +433,11 @@ class NestStore extends ChangeNotifier {
   }
 
   Future<void> retry() async {
-    if (_disposed || busy || signingOut ||
-        (phase != Phase.failed && phase != Phase.readOnly)) return;
+    if (_disposed ||
+        busy ||
+        signingOut ||
+        (phase != Phase.failed && phase != Phase.readOnly))
+      return;
     if (phase == Phase.readOnly) _forgetHousehold();
     if (!_retryState) return open();
     // The SDK already has an active channel. Retrying init would be rejected.
@@ -517,8 +530,10 @@ class NestStore extends ChangeNotifier {
     // Only the loopback login build receives this projection. It never has
     // the membership identifiers or edit capabilities of a current planner.
     if (const bool.fromEnvironment('NEST_LOCAL_REVIEW') &&
-        phase == Phase.opening && result['ok'] == true &&
-        result['localAgenda'] is List && result['family'] is String &&
+        phase == Phase.opening &&
+        result['ok'] == true &&
+        result['localAgenda'] is List &&
+        result['family'] is String &&
         (result['localAgenda'] as List).every((item) => item is String)) {
       _forgetHousehold();
       takeInvitation();
@@ -644,8 +659,12 @@ class NestStore extends ChangeNotifier {
   Future<bool> _read({bool background = false}) async {
     if (demo) return true;
     if (background && needsSaveCheck) return false;
-    if (_checking || busy || signingOut || _disposed ||
-        phase == Phase.welcome || phase == Phase.readOnly)
+    if (_checking ||
+        busy ||
+        signingOut ||
+        _disposed ||
+        phase == Phase.welcome ||
+        phase == Phase.readOnly)
       return false;
     _checking = true;
     final gen = _generation;
@@ -700,6 +719,59 @@ class NestStore extends ChangeNotifier {
   }
 
   Future<bool> refresh() => _read();
+
+  bool get canManagePush => kIsWeb && !demo;
+
+  // A null choice only checks status. The permission request must start
+  // directly from the button tap, without an intervening refresh or await.
+  Future<Json> browserPush([bool? enable]) async {
+    if (_disposed ||
+        demo ||
+        !canManagePush ||
+        phase != Phase.planner ||
+        signingOut ||
+        needsSaveCheck ||
+        _actorKey == null ||
+        _householdId == null) {
+      throw FormatException(_messages['denied']!);
+    }
+    if (busy || _checking) {
+      throw const FormatException(
+        'Nest is refreshing. Check again in a moment.',
+      );
+    }
+    final gen = _generation, actor = _actorKey, home = _householdId;
+    busy = true;
+    notifyListeners();
+    final data = await _call(switch (enable) {
+      null => 'pushStatus',
+      true => 'pushEnable',
+      false => 'pushDisable',
+    });
+    if (!_current(gen)) throw FormatException(_messages['session']!);
+    busy = false;
+    final current = actor == _actorKey && home == _householdId;
+    if (current && data['error'] == 'session') _accept(data);
+    notifyListeners();
+    if (!current) throw FormatException(_messages['session']!);
+    if (data['ok'] != true ||
+        data['configured'] is! bool ||
+        data['supported'] is! bool ||
+        data['enabled'] is! bool ||
+        data['subscribed'] is! bool ||
+        !const {
+          'default',
+          'denied',
+          'granted',
+          'unsupported',
+        }.contains(data['permission'])) {
+      throw FormatException(
+        _messages[data['error']] ?? _messages['push_failed']!,
+      );
+    }
+    return data;
+  }
+
   Future<bool> _change(
     String action,
     Json body, {
@@ -721,9 +793,12 @@ class NestStore extends ChangeNotifier {
     final response = await _call(action, body);
     if (!_current(gen)) return false;
     final code = response['error'];
-    final uncertain = code == 'unavailable' ||
+    final uncertain =
+        code == 'unavailable' ||
         (response['ok'] == true && !response.containsKey('household'));
-    if (uncertain || code == 'review_latest' || code == 'conflict' ||
+    if (uncertain ||
+        code == 'review_latest' ||
+        code == 'conflict' ||
         (action == 'household' && code == 'already_member')) {
       // A timeout cannot say whether the server committed. Never replay a
       // mutation. Refresh once. If the read also fails, allow reads and
@@ -775,7 +850,12 @@ class NestStore extends ChangeNotifier {
     String uri,
   ) async {
     final token = parseInvite(uri);
-    if (token == null || busy || phase != Phase.setup || _disposed || needsSaveCheck) return null;
+    if (token == null ||
+        busy ||
+        phase != Phase.setup ||
+        _disposed ||
+        needsSaveCheck)
+      return null;
     final gen = _generation;
     busy = true;
     error = null;

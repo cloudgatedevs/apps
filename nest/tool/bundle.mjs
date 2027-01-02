@@ -9,7 +9,8 @@ import {buildSync,version,sdk,sdkEntry,sdkName} from './deps.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
-const config = JSON.parse(readFileSync(0,'utf8'));
+// The MCP address is displayed by Flutter. The browser bridge never contacts it.
+const {mcpUrl, ...config} = JSON.parse(readFileSync(0,'utf8'));
 const web = join(root,'web_src');
 const read = path => readFileSync(path);
 const digest = path => createHash('sha256').update(read(path)).digest('hex');
@@ -35,7 +36,7 @@ const included = Object.entries(Object.values(result.metafile.outputs)[0].inputs
 assert.deepEqual(included.sort(), [
   '<define:__NEST_CONFIG__>',join(web,'bridge.js'), join(web,'contract.js'), join(web,'idp.js'),
   auth,sdkEntry,join(sdk,'src/app-proxy.js'),join(sdk,'src/websocket-auth.js'),
-  join(root,'web_src/reader.js'), join(root,'web_src/profile-photo.js'),
+  join(root,'web_src/reader.js'), join(root,'web_src/profile-photo.js'),join(web,'push.js'),
 ].sort());
 const js = result.outputFiles[0].text;
 const hosts=[...new Set([...js.matchAll(/(?:https?|wss?):\/\/([a-zA-Z0-9.-]+)/g)].map(m=>m[1]))].sort();

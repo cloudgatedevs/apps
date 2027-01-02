@@ -53,18 +53,20 @@ function windowFixture(handle, options={}) {
     assign:value=>assigned.push(value),replace:value=>replaced.push(value)};
   let now=clock,next=0;
   const context={
-    URL, URLSearchParams, TextEncoder, Headers, AbortController, atob, location, isSecureContext:options.secure??true,
+    URL, URLSearchParams, TextEncoder, Headers, AbortController, AbortSignal, atob, location, isSecureContext:options.secure??true,
     self:1,top:options.framed?2:1,Date:{now:()=>now},
     history:{replaceState(_,__,path){assert.equal(path,'/');location.href=root;}},
     sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
-    crypto:{randomUUID:()=> 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'},
+    crypto:{randomUUID:()=> 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',subtle:crypto.subtle},
+    ...options.browser,
     addEventListener:(name,fn)=>events[name]=fn,
     removeEventListener:(name,fn)=>{if(events[name]===fn)delete events[name];},
     document:{baseURI:options.base??root,addEventListener(){},removeEventListener(){}},
     setTimeout(fn,delay){timers.set(++next,{fn,delay});return next;},
     clearTimeout(id){timers.delete(id);},
     async fetch(url,args) {
-      const op = url===idp+'Logout'?'logout':url===idp+'Refresh'?'refresh':url.slice(gateway.length);
+      const op = url===idp+'Logout'?'logout':url===idp+'Refresh'?'refresh':
+        url.startsWith(idp+'notifications/push/')?url.slice(idp.length):url.slice(gateway.length);
       calls.push({op,args,url});
       const body=args.body?JSON.parse(args.body):null;
       const answer=await handle(op,body,token);
@@ -99,6 +101,12 @@ function windowFixture(handle, options={}) {
           assert.equal(url,idp+(op==='logout'?'Logout':'Refresh'));
           assert.equal(args.headers.Authorization,undefined);
           assert.equal(JSON.parse(args.body).refreshToken,refresh);
+        } else if (op.startsWith('notifications/push/')) {
+          assert(['status','register','unregister'].map(k=>'notifications/push/'+k).includes(op));
+          assert.equal(url,idp+op);
+          assert.equal(args.headers.Authorization,'Bearer '+token);
+          assert.equal(args.headers['Content-Type'],'application/json');
+          assert(!args.body.includes(token) && !args.body.includes(refresh));
         } else {
           assert(['state','household','save'].includes(op));
           assert.equal(url,gateway+op);
@@ -509,4 +517,117 @@ test('network and workflow errors are sanitized without automatic retry', async(
     assert.equal((await w.call('state')).ok,false);
     assert.equal(w.calls.length,1);
   }
+});
+
+// No real keys, network, browser permission, or subscription. The fixtures
+// exercise the bundled script with the same fake signed-in owner as above.
+const statusKey = Buffer.from([4,...Array(64).fill(7)]).toString('base64url');
+function pushDevice() {
+  const actions=[], storage=new Map();
+  let worker, sub;
+  const Notification={
+    permission:'default',
+    async requestPermission(){actions.push('permission');return this.permission='granted';},
+  };
+  const manager={
+    async getSubscription(){return sub;},
+    async subscribe(options) {
+      actions.push('subscribe');
+      assert.equal(options.userVisibleOnly,true);
+      assert.equal(Buffer.from(options.applicationServerKey).toString('base64url'),statusKey);
+      return sub={
+        options,
+        toJSON:()=>({endpoint:'https://example.invalid/test-only',keys:{auth:'fixture',p256dh:'test'}}),
+        async unsubscribe(){actions.push('unsubscribe');sub=null;return true;},
+      };
+    },
+  };
+  const serviceWorker={
+    async getRegistration(){return worker;},
+    async register(path,{scope}){
+      actions.push('worker');
+      assert.equal(path,'/nest-push.js');assert.equal(scope,'/nest-alerts/');
+      return worker={scope:origin+scope,active:{state:'activated',scriptURL:origin+path},pushManager:manager};
+    },
+  };
+  return {actions,storage,browser:{
+    Notification,PushManager:class {},navigator:{serviceWorker,userActivation:{isActive:true}},
+    localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+  }};
+}
+async function pushSession(device,{sub,configured=true,publicKey=statusKey,registration=true}={}) {
+  const session=windowFixture(op=>{
+    if(op==='state')return {data:household(true,initial(),1)};
+    if(op==='notifications/push/status')return {data:{result:{configured,publicKey}}};
+    if(op==='notifications/push/register')return {data:{registered:registration}};
+    if(op==='notifications/push/unregister')return {data:{unregistered:true}};
+    if(op==='logout')return {data:{}};
+    throw Error('Unexpected action');
+  },{browser:device?.browser,sub});
+  assert.equal((await session.call('init')).signedIn,true);
+  assert.equal((await session.call('pushStatus')).error,'denied');
+  await session.call('state');
+  return session;
+}
+
+test('status reads only the authenticated Sandbox hostname and returns no keys',async()=>{
+  const device=pushDevice(), w=await pushSession(device);
+  assert.equal((await w.call('pushStatus',{appId:'other'})).error,'invalid');
+  assert.equal((await w.call('pushEnable')).error,'push_failed');
+  assert.deepEqual(await w.call('pushStatus'),{ok:true,configured:true,supported:true,
+    enabled:false,subscribed:false,permission:'default'});
+  assert.deepEqual(w.calls.map(c=>c.op),['state','notifications/push/status']);
+  assert.deepEqual(JSON.parse(w.calls[1].args.body),
+    {platform:'web',environment:'sbx',appId:new URL(origin).hostname});
+  assert.deepEqual(device.actions,[]);assert.equal(device.storage.size,0);w.check();
+  const unsupported=await pushSession(null);
+  const state=await unsupported.call('pushStatus');
+  assert.equal(state.configured,true);assert.equal(state.supported,false);
+});
+
+test('opt-in, read-back, explicit opt-out and logout use the same scoped subscription',async()=>{
+  for (const end of ['pushDisable','logout']) {
+    const device=pushDevice(), w=await pushSession(device);
+    await w.call('pushStatus');
+    assert.equal((await w.call('pushEnable')).enabled,true);
+    assert.deepEqual(device.actions,['permission','worker','subscribe']);
+    assert.equal((await w.call('pushStatus')).enabled,true);
+    assert.equal((await w.call(end)).ok,true);
+    const writes=w.calls.filter(c=>c.op.endsWith('register'));
+    assert.deepEqual(writes.map(c=>c.op),['notifications/push/register','notifications/push/unregister']);
+    const body=JSON.parse(writes[0].args.body);
+    assert.equal(body.appId,new URL(origin).hostname);
+    assert.equal(body.subscription.endpoint,'https://example.invalid/test-only');
+    assert.deepEqual(body,JSON.parse(writes[1].args.body));
+    assert.equal(device.actions.at(-1),'unsubscribe');assert.equal(device.storage.size,0);
+    w.check();
+  }
+});
+
+test('unconfigured, invalid keys, blocked and dismissed prompts cannot register',async()=>{
+  for(const reason of ['off','invalid','denied','default','noGesture']) {
+    const d=pushDevice(),w=await pushSession(d,{configured:reason!=='off',publicKey:reason==='invalid'?'bad':statusKey});
+    d.browser.Notification.requestPermission=async()=>reason;
+    if(reason==='noGesture')d.browser.navigator.userActivation.isActive=false;
+    const status=await w.call('pushStatus');
+    if(reason==='invalid')assert.equal(status.ok,false);
+    if(reason==='off')assert.equal(status.configured,false);
+    assert.equal((await w.call('pushEnable')).ok,false);
+    assert.deepEqual(d.actions,[]);assert.equal(w.calls.length,2);
+  }
+});
+
+test('failed registration rolls back and switching users never transfers a subscription',async()=>{
+  const d=pushDevice();
+  const failed=await pushSession(d,{registration:false});
+  await failed.call('pushStatus');
+  assert.equal((await failed.call('pushEnable')).ok,false);
+  assert.equal(d.actions.at(-1),'unsubscribe');assert.equal(d.storage.size,0);
+  const owner=await pushSession(d);
+  await owner.call('pushStatus');
+  assert.equal((await owner.call('pushEnable')).enabled,true);
+  const other=await pushSession(d,{sub:'202'});
+  assert.equal(d.actions.at(-1),'unsubscribe');
+  assert.equal((await other.call('pushStatus')).subscribed,false);
+  assert.deepEqual(other.calls.map(c=>c.op),['state','notifications/push/status']);
 });

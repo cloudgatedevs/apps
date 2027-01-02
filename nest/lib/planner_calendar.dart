@@ -211,6 +211,97 @@ class _Reminders {
 }
 
 extension _PlannerCalendar on _PlannerState {
+  Widget _pushLink([_PanelState? parent]) => _tile(
+    _icon(Icons.notifications_none_rounded),
+    'Browser notifications',
+    () {
+      parent?.close();
+      _pushSettings();
+    },
+    subtitle: 'Cloudgate alerts on this browser',
+  );
+
+  void _pushSettings() {
+    final actor = store.actorKey, home = store.householdId;
+    Json? status;
+    var opened = false;
+    panel('Browser notifications', (p) {
+      void check([bool? enable]) {
+        if (!p.mounted ||
+            p.running ||
+            actor != store.actorKey ||
+            home != store.householdId ||
+            ModalRoute.of(p.context)?.isCurrent != true)
+          return;
+        p.run(() async {
+          status = null;
+          status = await store.browserPush(enable);
+          return true;
+        });
+      }
+
+      if (!opened) {
+        opened = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) => check());
+      }
+      final data = status;
+      if (data == null) {
+        return [
+          if (p.error == null)
+            _detail('Checking notifications…')
+          else
+            _button('Check again', check),
+        ];
+      }
+      final supported =
+          data['supported'] && data['permission'] != 'unsupported';
+      final configured = data['configured'] == true;
+      final blocked = data['permission'] == 'denied';
+      final subscribed = data['subscribed'] == true;
+      final enabled = data['enabled'] == true;
+      final on =
+          configured &&
+          enabled &&
+          subscribed &&
+          data['permission'] == 'granted';
+      final message = !supported
+          ? 'This browser doesn’t support push notifications.'
+          : blocked
+          ? 'Notifications are blocked. Allow Nest in your browser’s site settings, then check again.'
+          : on
+          ? 'On for your account in this browser.'
+          : subscribed
+          ? 'This browser has a subscription. Delivery for your account is unconfirmed.'
+          : 'Off in this browser.';
+      return [
+        _detail(
+          configured
+              ? 'Push service configured'
+              : 'Push service not configured',
+        ),
+        _tiny,
+        Semantics(liveRegion: true, child: _tip(message)),
+        _gap,
+        _detail(
+          'Cloudgate alerts may appear on your lock screen. Turn them off before sharing this device. Scheduled reminders stay in Nest.',
+        ),
+        if (supported && configured && !blocked && !on) ...[
+          _gap,
+          _button('Turn on notifications', () => check(true)),
+        ],
+        if (subscribed || enabled) ...[
+          _gap,
+          _button(
+            'Turn off notifications',
+            () => check(false),
+            secondary: true,
+          ),
+        ],
+        TextButton(onPressed: check, child: const Text('Check again')),
+      ];
+    });
+  }
+
   Widget _reminderLink([_PanelState? parent]) => ValueListenableBuilder(
     valueListenable: clock,
     builder: (ctx, now, _) {
@@ -234,8 +325,9 @@ extension _PlannerCalendar on _PlannerState {
       'In-app reminders',
       (p) => [
         _detail(
-          'In-app only. Times follow this device’s clock. ${_personal.isEmpty ? 'Showing the whole family.' : 'Showing ${name(_personal)} and shared plans.'}',
+          'Times follow this device’s clock. ${_personal.isEmpty ? 'Showing the whole family.' : 'Showing ${name(_personal)} and shared plans.'}',
         ),
+        if (store.canManagePush) _pushLink(p),
         _gap,
         ValueListenableBuilder(
           valueListenable: clock,

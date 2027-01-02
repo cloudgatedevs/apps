@@ -1,11 +1,12 @@
 // The ordinary Hub returns tokens in the query. After consuming the return,
 // keep tokens in memory. Only the pending login marker goes in sessionStorage.
 import {createCloudgateAuth, createCloudgateClient} from '@cloudgatedevs/cloudgate-client';
+import {createPush} from './push.js';
 
-const {origin, hub, gateway, proxy, tenant, project} = __NEST_CONFIG__;
+const {origin, hub, gateway, idpApi=gateway, proxy, tenant, project} = __NEST_CONFIG__;
 export {origin};
 export const root = origin + '/';
-const idp = gateway + '/api/idp/' + tenant + '/';
+const idp = idpApi + '/api/idp/' + tenant + '/';
 const pending = 'nest.sbx.login';
 const lifetime = 15 * 60 * 1000;
 const safeRoot = () => isSecureContext && self === top && location.origin === origin && document.baseURI === root;
@@ -46,7 +47,7 @@ function begin(register) {
 
 const vault = new Map();
 const auth = createCloudgateAuth({
-  idpBaseUrl:hub, idpApiUrl:gateway, gatewayUrl:gateway, tenancyName:tenant,
+  idpBaseUrl:hub, idpApiUrl:idpApi, gatewayUrl:gateway, tenancyName:tenant,
   allowTenantOverride:false, requireLogin:false,
   storage:{getItem:k=>vault.get(k) ?? null, setItem:(k,v)=>vault.set(k,v), removeItem:k=>vault.delete(k)},
   fetch:async (url, options) => {
@@ -92,7 +93,7 @@ function unpack(value) {
 }
 
 export function openClient(onEnd) {
-  let timer, disposed = false, subject, until;
+  let timer, disposed = false, subject, until, push;
   function valid() {
     return !disposed && allowed() && auth.isAuthenticated() && auth.getUser().id === subject;
   }
@@ -126,20 +127,48 @@ export function openClient(onEnd) {
         /"(?:access_?token|refresh_?token|authorization|id_?token|cookie)"\s*:/i.test(raw)) throw failure();
     return data;
   }
+  async function notification(action, subscription) {
+    if (!valid() || !['status','register','unregister'].includes(action)) throw failure();
+    if (!await auth.ensureAccessToken() || !valid()) throw failure();
+    watch();
+    const body = {platform:'web',environment:'sbx',appId:new URL(origin).hostname};
+    if (action !== 'status') {
+      const {endpoint,keys:{auth:secret,p256dh}} = subscription.toJSON();
+      body.subscription = {endpoint,keys:{auth:secret,p256dh}};
+    }
+    const headers = {...auth.authHeader(),'Content-Type':'application/json'};
+    if (!headers.Authorization) throw failure();
+    const response = await fetch(idp+'notifications/push/'+action, {
+      method:'POST',headers,body:JSON.stringify(body),credentials:'omit',
+      redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(10000),
+    });
+    if (!valid() || response.status === 401) throw failure();
+    if (!response.ok) throw failure(response.status === 403 ? 'denied' : 'unavailable');
+    const json = await response.json();
+    if (!valid()) throw failure();
+    if (json?.success === false) throw failure('unavailable');
+    return json?.result ?? json;
+  }
   addEventListener('pageshow',restore);
   return {
-    init() {
+    async init() {
       if (invalidReturn) { invalidReturn=false; throw failure('return_failed'); }
       const user = auth.getUser();
       if (!user) { vault.clear(); return {signedIn:false}; }
       if (!/^[1-9]\d*$/.test(user.id)) throw failure();
       subject=user.id;
       watch();
+      push = createPush(notification, valid, JSON.stringify([tenant,origin,'sbx',subject]));
+      // A blocked push API must not prevent opening the planner.
+      await push.reconcile().catch(()=>{});
       return {signedIn:true};
     },
     login:()=>begin(false), signup:()=>begin(true),
     get:path=>request(path), post:request,
+    pushStatus:()=>push.status(), pushEnable:()=>push.enable(), pushDisable:()=>push.disable(),
     async logout() {
+      // Always revoke the app session, even if browser cleanup failed.
+      await push?.logout().catch(()=>{});
       clearTimeout(timer);
       subject = null;
       if (!await auth.logout({redirectToLogin:false})) throw failure('unavailable');

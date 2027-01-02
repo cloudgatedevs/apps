@@ -438,6 +438,7 @@ extension _Family on _PlannerState {
             personalView,
             subtitle: '${name(store.personalProfileId)} · Agenda and reminders',
           ),
+          if (store.canManagePush) _pushLink(),
           _divider,
           _gap,
           if (store.owner)
@@ -554,7 +555,7 @@ extension _Family on _PlannerState {
             _icon(Icons.auto_awesome_outlined),
             'Assistant prompts',
             chatGptHelp,
-            subtitle: 'Copy a prompt for ChatGPT or Claude',
+            subtitle: 'Set up ChatGPT or Claude, or copy a prompt',
           ),
           _tile(
             _icon(Icons.playlist_add_rounded),

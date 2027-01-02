@@ -49,6 +49,10 @@ export function assemble(web,config) {
     }else data[k]=file(web,k);
   }
   assert(data['index.html'].includes(connectSources(config)+'"'), 'CSP and SDK configuration differ');
+  // flutter_bootstrap.js already embeds the loader. Keep one copy in the
+  // package and fail if Flutter or the HTML ever needs a standalone loader.
+  assert(data['flutter_bootstrap.js'].includes(file(web,'flutter.js').toString().trim()) &&
+    !data['index.html'].includes('flutter.js'), 'Expected an inline Flutter loader');
   assert(!data['index.html'].includes('__NEST_CONNECT__'));
   return data;
 }
@@ -81,6 +85,11 @@ export function inspect(data){
 // output with the exact expected file set. Keep the old tree on any build failure.
 export function checkPrevious(target) {
   const names = new Set(paths.outputs);
+  // A pre-notifications output shipped the inline loader a second time.
+  if (!existsSync(join(target,'nest-push.js'))) {
+    names.delete('nest-push.js');
+    names.add('flutter.js');
+  }
   const folders = new Set(paths.outputs.flatMap(name => {
     const parts = name.split('/');
     return parts.slice(1).map((_,i) => parts.slice(0,i+1).join('/'));
