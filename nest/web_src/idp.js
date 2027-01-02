@@ -7,7 +7,7 @@ const {origin, hub, gateway, idpApi=gateway, proxy, tenant, project} = __NEST_CO
 export {origin};
 export const root = origin + '/';
 const idp = idpApi + '/api/idp/' + tenant + '/';
-const pending = 'nest.sbx.login';
+const pending = 'nest.__NEST_ENV__.login';
 const lifetime = 15 * 60 * 1000;
 const safeRoot = () => isSecureContext && self === top && location.origin === origin && document.baseURI === root;
 export const allowed = () => safeRoot() && (location.href === root || location.href === root + '#/');
@@ -41,7 +41,7 @@ function begin(register) {
   const target = new URL(auth.loginUrl(root + '?nest_login=' + id));
   if (target.origin !== hub || target.pathname !== '/idp/' + tenant + '/login') throw failure();
   if (register) target.pathname = '/idp/' + tenant + '/signup';
-  target.searchParams.set('environment','sbx');
+  target.searchParams.set('environment','__NEST_ENV__');
   location.assign(target.href);
 }
 
@@ -68,9 +68,9 @@ try {
 // Deliberately attach the SDK header explicitly: the SDK's generic auth
 // option can replay a POST on 401. Only a pre-request refresh is permitted.
 const client = createCloudgateClient({
-  baseUrl:proxy, environment:'sbx', basePath:project, timeoutMs:25000, headers:()=>auth.authHeader(),
+  baseUrl:proxy, environment:'__NEST_ENV__', basePath:project, timeoutMs:25000, headers:()=>auth.authHeader(),
   fetch:async (url, options) => {
-    const prefix = proxy + '/sbx/' + project + '/';
+    const prefix = proxy + '/__NEST_ENV__/' + project + '/';
     if (!allowed() || !options.headers.Authorization ||
         !(options.method === 'GET' && url === prefix+'state' ||
           options.method === 'POST' && [prefix+'household',prefix+'save'].includes(url))) throw failure();
@@ -131,7 +131,7 @@ export function openClient(onEnd) {
     if (!valid() || !['status','register','unregister'].includes(action)) throw failure();
     if (!await auth.ensureAccessToken() || !valid()) throw failure();
     watch();
-    const body = {platform:'web',environment:'sbx',appId:new URL(origin).hostname};
+    const body = {platform:'web',environment:'__NEST_ENV__',appId:new URL(origin).hostname};
     if (action !== 'status') {
       const {endpoint,keys:{auth:secret,p256dh}} = subscription.toJSON();
       body.subscription = {endpoint,keys:{auth:secret,p256dh}};
@@ -158,7 +158,7 @@ export function openClient(onEnd) {
       if (!/^[1-9]\d*$/.test(user.id)) throw failure();
       subject=user.id;
       watch();
-      push = createPush(notification, valid, JSON.stringify([tenant,origin,'sbx',subject]));
+      push = createPush(notification, valid, JSON.stringify([tenant,origin,'__NEST_ENV__',subject]));
       // A blocked push API must not prevent opening the planner.
       await push.reconcile().catch(()=>{});
       return {signedIn:true};

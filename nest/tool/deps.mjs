@@ -6,7 +6,7 @@ export const sdkName='@cloudgatedevs/cloudgate-client';
 export const sdkEntry=require.resolve(sdkName);
 export const sdk=dirname(require.resolve(sdkName+'/package.json'));
 export const pdf=dirname(require.resolve('pdfjs-dist/package.json'));
-export const {buildSync,version}=require('esbuild');
+export const {build,version}=require('esbuild');
 const spec=require('./package.json'), lock=require('./package-lock.json').packages;
 for(const [name,ver] of [[sdkName,'0.9.0'],['pdfjs-dist','6.5.438'],['esbuild','0.27.7']]) {
   assert.equal(require(name+'/package.json').version,ver);

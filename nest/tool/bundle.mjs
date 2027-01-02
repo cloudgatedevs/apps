@@ -5,12 +5,14 @@ import {createHash} from 'node:crypto';
 import {readFileSync, realpathSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {buildSync,version,sdk,sdkEntry,sdkName} from './deps.mjs';
+import {build,version,sdk,sdkEntry,sdkName} from './deps.mjs';
+
+import {bridgeOptions} from './config.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
 // The MCP address is displayed by Flutter. The browser bridge never contacts it.
-const {mcpUrl, ...config} = JSON.parse(readFileSync(0,'utf8'));
+const config = JSON.parse(readFileSync(0,'utf8'));
 const web = join(root,'web_src');
 const read = path => readFileSync(path);
 const digest = path => createHash('sha256').update(read(path)).digest('hex');
@@ -21,10 +23,10 @@ assert.equal(lock.packages['node_modules/'+sdkName].integrity,
 const auth = join(sdk, 'src/auth.js');
 assert.equal(digest(sdkEntry),'035e98bf0bc9eb14f4df46d7346e2c880e00739473731bc6f8a33dc7432eaaa1');
 assert.equal(digest(auth),'2e6ad0f57732c4497948efbbee84cf1c1c32ba4be7fab4303696a29faedbee5c');
-const result = buildSync({
+const result = await build({
   tsconfigRaw:{compilerOptions:{alwaysStrict:true}},
   absWorkingDir: root,
-  define: {__NEST_CONFIG__: JSON.stringify(config)},
+  ...bridgeOptions(config),
   entryPoints: [join(web,'bridge.js')], alias: {[sdkName]:sdkEntry},
   bundle:true, minify:true, format:'iife', platform:'browser', write:false, metafile:true,
 });
@@ -40,7 +42,7 @@ assert.deepEqual(included.sort(), [
 ].sort());
 const js = result.outputFiles[0].text;
 const hosts=[...new Set([...js.matchAll(/(?:https?|wss?):\/\/([a-zA-Z0-9.-]+)/g)].map(m=>m[1]))].sort();
-assert.deepEqual(hosts, [...new Set([config.hub,config.gateway,config.origin].map(v=>new URL(v).host))].sort());
+assert.deepEqual(hosts, [...new Set([config.hub,config.gateway,config.idpApi??config.gateway,config.origin].map(v=>new URL(v).host))].sort());
 assert(js.includes(config.proxy));
 for (const name of ['nestCall','nestSessionEnded','nestPick','nestTakeProfilePhoto','nest_login',
     'access_token','refresh_token','pdf.min.mjs','pdf.worker.min.mjs']) assert(js.includes(name),name);

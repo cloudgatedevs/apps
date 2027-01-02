@@ -6,7 +6,8 @@ import {tmpdir} from 'node:os';
 import {basename,join,dirname} from 'node:path';
 import {assemble,assertSource,file,publishLocal,root,source,paths as inventory} from './package.mjs';
 
-export function plan(version, {mcpUrl} = {}) {
+export function plan(version, {mcpUrl,environment='sbx'} = {}) {
+  assert(environment==='sbx' || (environment==='prod' && !mcpUrl),'Unexpected MCP target');
   assert.equal(version.frameworkVersion,'3.50.4','Use the documented Flutter SDK');
   assert.equal(version.dartSdkVersion,'3.14.4','Unexpected Dart version');
   return [
@@ -37,13 +38,12 @@ export function runFlutter(work,version,run,config) {
     assert(file(work,'pubspec.lock').equals(locked),'Silent pub lockfile change');
   }
 }
-export function release(){
+export function release(config=installation()){
   const target=join(root,'dist');
-  const config=installation();
   assertSource();
   const flutter=join(process.env.FLUTTER_ROOT||'/opt/flutter','bin');
   const version=JSON.parse(file(flutter,'cache/flutter.version.json'));
-  plan(version);
+  plan(version,config);
   // Windows ships flutter.bat. Invoke its prebuilt Dart snapshot directly so
   // neither the workspace path nor installation settings pass through cmd.exe.
   const [command,...prefix]=process.platform==='win32'
@@ -58,7 +58,7 @@ export function release(){
     // Always use the engine, shaders, manifests and collector from this exact build.
     const files=assemble(join(work,'build/web'),config);
     const record=publishLocal(files,target);
-    console.log('Nest Sandbox',record.count,'files',record.bytes,'bytes',record.sha256);
+    console.log(config.environment==='prod'?'Nest Production':'Nest Sandbox',record.count,'files',record.bytes,'bytes',record.sha256);
     return record;
   } finally {
     if(dirname(work)===tmpdir() && basename(work).startsWith('nest-sbx-')) rmSync(work,{recursive:true,force:true});

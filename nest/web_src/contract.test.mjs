@@ -3,18 +3,23 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {join, resolve} from 'node:path';
-import {sdk, sdkName, sdkEntry, buildSync} from '../tool/deps.mjs';
-import {sample} from '../tool/fiction.mjs';
+import {sdk, sdkName, sdkEntry, build} from '../tool/deps.mjs';
+import {sample,directSample} from '../tool/fiction.mjs';
+import {bridgeOptions} from '../tool/config.mjs';
 
-const result = buildSync({
-  define: {__NEST_CONFIG__: JSON.stringify(sample)},
+const target=process.env.NEST_TEST_TARGET;
+const config=target?directSample(target):sample;
+const env=target||'sbx';
+
+const result = await build({
+  ...bridgeOptions(config),
   tsconfigRaw:{compilerOptions:{alwaysStrict:true}},
   entryPoints:[fileURLToPath(new URL('./bridge.js', import.meta.url))],
   alias:{[sdkName]:sdkEntry},
   bundle:true, minify:true, format:'iife', platform:'browser', write:false, metafile:true,
 });
 const script = new vm.Script(result.outputFiles[0].text);
-const origin = 'https://fiction-nest.app.cloudgate.dev';
+const origin = config.origin;
 const root = origin + '/';
 const home = '11111111-1111-1111-1111-111111111111';
 const invite = 'd'.repeat(48);
@@ -29,9 +34,10 @@ const household = (owner, plan, version) => ({
     inviteCode:owner ? 'c'.repeat(16) : null},
 });
 
-const idp = 'https://fictional.api.cloudgate.dev/api/idp/fictional/';
-const gateway = 'https://fictional.api.cloudgate.dev/api/app-proxy/fictional/00000000-0000-4000-8000-000000000001/sbx/nest-2/';
-const pending = 'nest.sbx.login';
+const idp = target?'https://api.cloudgate.dev/api/idp/fictional/':'https://fictional.api.cloudgate.dev/api/idp/fictional/';
+const gateway = target ? 'https://fictional.api.cloudgate.dev/'+(env==='prod'?'prod/api/family-prod/':'sbx/api/family/')
+  : 'https://fictional.api.cloudgate.dev/api/app-proxy/fictional/00000000-0000-4000-8000-000000000001/sbx/nest-2/';
+const pending = 'nest.'+env+'.login';
 const marker = 'a'.repeat(32);
 const clock = 5000000;
 const fake = (sub='101', lifetime=600) => 'fiction.' + Buffer.from(JSON.stringify({
@@ -135,7 +141,7 @@ test('ordinary SDK is bundled without the retired session service',()=>{
   assert(js.includes('nestPick')&&js.includes('nestTakeProfilePhoto'));
 });
 
-for (const op of ['login','signup']) test(op+' uses a fixed Sandbox Hub and a one-time same-tab return',async()=>{
+for (const op of ['login','signup']) test(op+' uses a fixed '+env+' Hub and a one-time same-tab return',async()=>{
   const first=windowFixture(null,{guest:true,href:root+'#/'});
   assert.equal((await first.call(op)).ok,false);
   assert.deepEqual(await first.call('init'),{ok:true,signedIn:false});
@@ -145,7 +151,7 @@ for (const op of ['login','signup']) test(op+' uses a fixed Sandbox Hub and a on
   const target=new URL(first.assigned[0]);
   assert.equal(target.origin,'https://hub.cloudgate.dev');
   assert.equal(target.pathname,'/idp/fictional/'+op);
-  assert.deepEqual(Object.fromEntries(target.searchParams),{environment:'sbx',returnUrl:root+'?nest_login='+marker});
+  assert.deepEqual(Object.fromEntries(target.searchParams),{environment:env,returnUrl:root+'?nest_login='+marker});
   first.check();
   const next=windowFixture(null,{storage:first.storage});
   assert.equal(next.location.href,root);
@@ -165,7 +171,7 @@ test('malformed, foreign, replayed or stale returns cannot start a session', asy
     {href:callback()+'&tenant=other'},{href:callback()+'&access_token=x'},{href:callback()+'#/'},
     {href:callback().replace(marker,'b'.repeat(32))},{href:callback().replace('nest_login','other')},
     {href:callback().replace('refresh_token','redirect')},{href:callback('bad')},{href:callback(fake('101',-1))},
-    {storage:new Map()},{storage:new Map([['nest.prod.login',JSON.stringify({id:marker,at:clock})]])},
+    {storage:new Map()},{storage:new Map([[env==='prod'?'nest.sbx.login':'nest.prod.login',JSON.stringify({id:marker,at:clock})]])},
     {at:clock-901000},{at:clock+1},{href:root+'#access_token=bad'}
   ]) {
     const w=windowFixture(null,options);
@@ -571,7 +577,7 @@ async function pushSession(device,{sub,configured=true,publicKey=statusKey,regis
   return session;
 }
 
-test('status reads only the authenticated Sandbox hostname and returns no keys',async()=>{
+test('status reads only the authenticated '+env+' hostname and returns no keys',async()=>{
   const device=pushDevice(), w=await pushSession(device);
   assert.equal((await w.call('pushStatus',{appId:'other'})).error,'invalid');
   assert.equal((await w.call('pushEnable')).error,'push_failed');
@@ -579,7 +585,7 @@ test('status reads only the authenticated Sandbox hostname and returns no keys',
     enabled:false,subscribed:false,permission:'default'});
   assert.deepEqual(w.calls.map(c=>c.op),['state','notifications/push/status']);
   assert.deepEqual(JSON.parse(w.calls[1].args.body),
-    {platform:'web',environment:'sbx',appId:new URL(origin).hostname});
+    {platform:'web',environment:env,appId:new URL(origin).hostname});
   assert.deepEqual(device.actions,[]);assert.equal(device.storage.size,0);w.check();
   const unsupported=await pushSession(null);
   const state=await unsupported.call('pushStatus');
@@ -593,7 +599,7 @@ test('opt-in, read-back, explicit opt-out and logout use the same scoped subscri
     assert.equal((await w.call('pushEnable')).enabled,true);
     assert.deepEqual(device.actions,['permission','worker','subscribe']);
     const expectedOwner = await crypto.subtle.digest('SHA-256',
-      new TextEncoder().encode(JSON.stringify([sample.tenant,origin,'sbx','101'])));
+      new TextEncoder().encode(JSON.stringify([config.tenant,origin,env,'101'])));
     assert.equal(device.storage.get('nest.push.v1').split(':')[0],Buffer.from(expectedOwner).toString('hex'));
     assert.equal((await w.call('pushStatus')).enabled,true);
     assert.equal((await w.call(end)).ok,true);
@@ -601,7 +607,7 @@ test('opt-in, read-back, explicit opt-out and logout use the same scoped subscri
     assert.deepEqual(writes.map(c=>c.op),['notifications/push/register','notifications/push/unregister']);
     const body=JSON.parse(writes[0].args.body);
     assert.equal(body.appId,new URL(origin).hostname);
-    assert.equal(body.environment,'sbx');
+    assert.equal(body.environment,env);
     assert.equal(body.platform,'web');
     assert.equal(body.subscription.endpoint,'https://example.invalid/test-only');
     assert.deepEqual(body,JSON.parse(writes[1].args.body));

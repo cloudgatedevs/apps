@@ -6,9 +6,11 @@
   "scripts": {
     "build:dev": "node tool/build.mjs",
     "build": "node tool/no-production.mjs",
+    "build:installed:sbx": "node tool/build-installed.mjs sbx",
+    "build:installed:prod": "node tool/build-installed.mjs prod",
     "cloudgate:package": "python -B .template/package.py",
     "test": "npm run test:ci",
-    "test:ci": "node --test web_src/contract.test.mjs web_src/push-worker.test.mjs tool/package.test.mjs",
+    "test:ci": "node --test web_src/contract.test.mjs web_src/push-worker.test.mjs tool/package.test.mjs tool/installed.test.mjs",
     "dev": "node tool/dev.mjs"
   },
   "dependencies": {
