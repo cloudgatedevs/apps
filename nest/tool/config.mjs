@@ -121,7 +121,11 @@ export function bridgeOptions({environment='sbx',mcpUrl,...client}) {
   // Render the six literal bindings before minification. This preserves the
   // reviewed JS for each target without editing any files in the checkout.
   return {
-    define:{__NEST_CONFIG__:JSON.stringify(client)},
+    define:{
+      __NEST_CONFIG__:JSON.stringify(client),
+      __NEST_WORKER__:JSON.stringify('/nest-push.js?v='+createHash('sha256')
+        .update(readFileSync(new URL('../web/nest-push.js',import.meta.url))).digest('hex')),
+    },
     plugins:[{name:'nest-environment',setup(build) {
       build.onLoad({filter:/[\\/]web_src[\\/]idp\.js$/},({path})=>{
         const text=readFileSync(path,'utf8');

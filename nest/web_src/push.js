@@ -1,14 +1,16 @@
 // Browser-only state. The Flutter bridge never sees a subscription or a key.
 const marker = 'nest.push.v1';
 const scope = '/nest-alerts/';
-const worker = '/nest-push.js';
+const worker = __NEST_WORKER__;
+const isWorker = url => typeof url === 'string' && url.startsWith(location.origin + '/') &&
+  /^\/nest-push\.js(?:\?v=[a-f0-9]{64})?$/.test(url.slice(location.origin.length));
 const fail = code => Object.assign(new Error('Browser alerts unavailable'), {code});
 
 // Only the dedicated same-origin worker may ask about presentation mode.
 // Never expose a session, link, profile or household to another window.
 function displayMode(event) {
   if (event.data !== 'nest-display-mode' || event.origin !== location.origin ||
-      event.source?.scriptURL !== location.origin + worker || self !== top ||
+      !isWorker(event.source?.scriptURL) || self !== top ||
       ![location.origin+'/',location.origin+'/#/'].includes(location.href)) return;
   event.ports?.[0]?.postMessage(navigator.standalone === true ||
     globalThis.matchMedia?.('(display-mode: standalone)').matches === true);
@@ -32,13 +34,21 @@ function matches(sub, key) {
 async function existing() {
   const reg = await navigator.serviceWorker.getRegistration(scope);
   if (!reg || reg.scope !== location.origin + scope) return null;
-  if ([reg.active,reg.installing,reg.waiting].some(w=>w && w.scriptURL !== location.origin + worker))
+  if ([reg.active,reg.installing,reg.waiting].some(w=>w && !isWorker(w.scriptURL)))
     throw fail('push_failed');
   return reg;
 }
 
+// Same scope preserves PushManager and the subscription. update() alone
+// would keep using a cached copy of the old, unversioned script.
+function upgrade(reg) {
+  if ([reg?.active,reg?.installing,reg?.waiting].some(w=>w?.scriptURL===location.origin+worker))
+    return Promise.resolve(reg);
+  return navigator.serviceWorker.register(worker,{scope,updateViaCache:'none'});
+}
+
 async function ready() {
-  const reg = await existing() ?? await navigator.serviceWorker.register(worker,{scope});
+  const reg = await upgrade(await existing());
   if (reg.active?.state === 'activated') return reg;
   const installing = reg.installing ?? reg.waiting ?? reg.active;
   if (!installing) throw fail('push_failed');
@@ -170,9 +180,21 @@ export function createPush(request, valid, identity) {
       if (reason === 'logout' && !mine) return;
       const reg = await existing();
       if (reason === 'init' && mine) {
-        // This worker is deliberately outside the page scope. Check for
-        // upgrades without replacing the existing device subscription.
-        try { reg?.update?.().catch(()=>{}); } catch { /* Offline. */ }
+        // Never block sign-in on an update. Re-send a count that may have
+        // reached the previous worker while its replacement was installing.
+        if (reg && reg.active?.scriptURL !== location.origin+worker) {
+          upgrade(reg).then(next=>{
+            const installing=next.installing ?? next.waiting ?? next.active;
+            if (!installing || installing.scriptURL !== location.origin+worker) return;
+            function sync() {
+              if (!['activated','redundant'].includes(installing.state)) return;
+              installing.removeEventListener?.('statechange',sync);
+              if (installing.state==='activated' && valid()) badge(lastCount);
+            }
+            installing.addEventListener?.('statechange',sync);
+            sync();
+          }).catch(()=>{});
+        }
         return;
       }
       const sub = await reg?.pushManager?.getSubscription();

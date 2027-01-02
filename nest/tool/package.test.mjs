@@ -6,7 +6,7 @@ import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node
 import {tmpdir} from 'node:os';
 import {sample,rendered} from './fiction.mjs';
 import {parseConfig,connectSources} from './config.mjs';
-import {assertSource,bindBridge,sha,checkBudget,file,paths,publishLocal,root,source} from './package.mjs';
+import {assertSource,bindBridge,bindReleaseAssets,sha,checkBudget,file,paths,publishLocal,root,source} from './package.mjs';
 import {plan,runFlutter,stageSources} from './plan.mjs';
 
 const version={frameworkVersion:'3.50.4',dartSdkVersion:'3.14.4'};
@@ -24,6 +24,26 @@ test('the synchronous login script changes URL with the shipped bridge',()=>{
   assert(!page.includes('src="vendor/nest.js"'));
   assert.notEqual(page,bindBridge(html,Buffer.from('old bridge')).toString());
   assert.throws(()=>bindBridge(Buffer.concat([html,html]),js));
+});
+
+test('cached manifests, worker and compiled planner cannot survive a changed asset URL',()=>{
+  const worker=source('web/nest-push.js');
+  const initial={
+    'index.html':source('web/index.html'), 'manifest.json':source('web/manifest.json'),
+    'main.dart.js':Buffer.from('planner'), 'nest-push.js':worker,
+    'flutter_bootstrap.js':Buffer.from('{"mainJsPath":"main.dart.js"}'),
+    'vendor/nest.js':Buffer.from('/nest-push.js?v='+sha(worker)),
+  };
+  const data={...initial};
+  bindReleaseAssets(data);
+  for(const name of ['vendor/nest.js','manifest.json','flutter_bootstrap.js'])
+    assert(data['index.html'].includes('"'+name+'?v='+sha(data[name])+'"'));
+  assert(data['flutter_bootstrap.js'].includes('"main.dart.js?v='+sha(data['main.dart.js'])+'"'));
+  const changed={...initial,'main.dart.js':Buffer.from('new planner')};
+  bindReleaseAssets(changed);
+  assert(!data['index.html'].equals(changed['index.html']));
+  assert.throws(()=>bindReleaseAssets({...initial,'nest-push.js':Buffer.from('stale')}),/notification worker/);
+  assert.throws(()=>bindReleaseAssets({...initial,'flutter_bootstrap.js':Buffer.from('other')}),/main.dart.js/);
 });
 
 test('self-contained source, SDK lock, install metadata and Flutter output',()=>{

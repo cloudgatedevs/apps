@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {join, resolve} from 'node:path';
 import {sdk, sdkName, sdkEntry, build} from '../tool/deps.mjs';
@@ -531,6 +533,8 @@ test('network and workflow errors are sanitized without automatic retry', async(
 // No real keys, network, browser permission, or subscription. The fixtures
 // exercise the bundled script with the same fake signed-in owner as above.
 const statusKey = Buffer.from([4,...Array(64).fill(7)]).toString('base64url');
+const workerPath='/nest-push.js?v='+createHash('sha256')
+  .update(readFileSync(new URL('../web/nest-push.js',import.meta.url))).digest('hex');
 function pushDevice({failUnsubscribe=false}={}) {
   const actions=[], storage=new Map();
   let worker, sub;
@@ -558,9 +562,10 @@ function pushDevice({failUnsubscribe=false}={}) {
   };
   const serviceWorker={
     async getRegistration(){return worker;},
-    async register(path,{scope}){
+    async register(path,{scope,updateViaCache}){
       actions.push('worker');
-      assert.equal(path,'/nest-push.js');assert.equal(scope,'/nest-alerts/');
+      assert.equal(path,workerPath);assert.equal(scope,'/nest-alerts/');
+      assert.equal(updateViaCache,'none');
       return worker={scope:origin+scope,active:{state:'activated',scriptURL:origin+path},pushManager:manager};
     },
   };
@@ -743,13 +748,71 @@ test('only the dedicated worker can ask whether this planner is installed',async
     ports:[{postMessage:value=>replies.push(value)}]};
   answer({...event,origin:'https://other.invalid'});
   answer({...event,source:{scriptURL:origin+'/other.js'}});
+  for(const url of [origin+workerPath+'&other=1',origin+workerPath+'#other',origin+'/nest-push.js?v=short',
+    'https://other.invalid'+workerPath,origin+'.other.invalid'+workerPath])
+    answer({...event,source:{scriptURL:url}});
   answer({...event,data:'other'});
   assert.deepEqual(replies,[]);
   answer(event);
+  answer({...event,source:{scriptURL:origin+workerPath}});
   d.browser.navigator.standalone=false;
   answer(event);
-  assert.deepEqual(replies,[true,false]);
+  assert.deepEqual(replies,[true,true,false]);
   w.check();
+});
+
+test('a cached legacy worker upgrades once on the existing subscription and receives the count',{timeout:3000},async()=>{
+  const d=pushDevice(), api=d.browser.navigator.serviceWorker;
+  const first=await pushSession(d);
+  await first.call('pushStatus');
+  await first.call('pushEnable');
+  const reg=await api.getRegistration(), prior=await reg.pushManager.getSubscription();
+  reg.active.scriptURL=origin+'/nest-push.js';
+  const updates=[],listeners=new Set();
+  let received;
+  const old=new Promise(resolve=>{reg.active.postMessage=resolve;});
+  const sent=new Promise(resolve=>{received=resolve;});
+  api.register=async(path,options)=>{
+    updates.push([path,options.scope,options.updateViaCache]);
+    reg.installing={scriptURL:origin+path,state:'installing',postMessage:received,
+      addEventListener:(_,fn)=>listeners.add(fn),removeEventListener:(_,fn)=>listeners.delete(fn)};
+    return reg;
+  };
+  const session=await inboxSession(op=>{
+    assert.equal(op,'notifications/unread-count');
+    return {data:{unreadCount:6}};
+  },{browser:d.browser});
+  assert.deepEqual(updates,[[workerPath,'/nest-alerts/','none']]);
+  await session.call('alertCount');
+  assert.equal((await old).count,6);
+  await pushSession(d);
+  assert.equal(updates.length,1);
+  reg.active=reg.installing; reg.installing=null; reg.active.state='activated';
+  for(const fn of listeners) fn();
+  assert.equal(listeners.size,0);
+  assert.equal((await sent).count,6);
+  assert.equal(await reg.pushManager.getSubscription(),prior);
+  assert.deepEqual(d.actions,['permission','worker','subscribe']);
+  session.check();
+});
+
+test('an offline upgrade preserves opt-in, and untrusted registrations are never replaced',async()=>{
+  const d=pushDevice(),api=d.browser.navigator.serviceWorker,first=await pushSession(d);
+  await first.call('pushStatus');await first.call('pushEnable');
+  const reg=await api.getRegistration();
+  reg.active.scriptURL=origin+'/nest-push.js';
+  let attempts=0;
+  api.register=async()=>{attempts++;throw Error('offline');};
+  const next=await pushSession(d);
+  assert.equal(attempts,1);
+  assert.equal((await next.call('pushStatus')).enabled,true);
+  reg.waiting={scriptURL:origin+workerPath+'&wrong=1'};
+  const rejected=await pushSession(d);
+  assert.equal((await rejected.call('pushStatus')).ok,false);
+  assert.equal(attempts,1);
+  reg.waiting=null;
+  assert.equal((await next.call('pushDisable')).ok,true);
+  assert.deepEqual(d.actions,['permission','worker','subscribe','unsubscribe']);
 });
 
 test('badge updates use only the opted-in account and the current worker',async()=>{
@@ -760,14 +823,14 @@ test('badge updates use only the opted-in account and the current worker',async(
   const worker=await d.browser.navigator.serviceWorker.getRegistration();
   let received;
   worker.active.postMessage=msg=>{updates.push({...msg});received?.();};
-  worker.update=async()=>{updates.push('update'); throw Error('offline');};
   let unreadCount=7;
   const account=await inboxSession(op=>{
     if(op==='notifications/unread-count')return {data:{unreadCount}};
     if(op==='notifications/push/unregister')return {data:{unregistered:true}};
     throw Error('unexpected action');
   },{browser:d.browser});
-  assert.deepEqual(updates,['update']);
+  assert.deepEqual(updates,[]);
+  assert.deepEqual(d.actions,['permission','worker','subscribe']);
   let delivered=new Promise(resolve=>{received=resolve;});
   assert.equal((await account.call('alertCount')).unreadCount,7);
   await delivered;

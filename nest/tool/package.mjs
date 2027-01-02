@@ -33,6 +33,21 @@ export function bindBridge(html,js) {
   assert.equal(text.split(src).length,2,'Expected one Nest bridge');
   return Buffer.from(text.replace(src,'src="vendor/nest.js?v='+sha(js)+'"'));
 }
+// The host caches static URLs independently. Pin the browser entry points
+// to the actual output bytes, including the loader's generated Dart entry.
+export function bindReleaseAssets(data) {
+  function pin(parent,attr,name) {
+    const part=attr+'"'+name+'"', text=data[parent].toString();
+    assert.equal(text.split(part).length,2,'Expected one reference to '+name);
+    data[parent]=Buffer.from(text.replace(part,attr+'"'+name+'?v='+sha(data[name])+'"'));
+  }
+  assert(data['vendor/nest.js'].includes('/nest-push.js?v='+sha(data['nest-push.js'])),
+    'Bridge does not select the packaged notification worker');
+  data['index.html']=bindBridge(data['index.html'],data['vendor/nest.js']);
+  pin('flutter_bootstrap.js','"mainJsPath":','main.dart.js');
+  pin('index.html','src=','flutter_bootstrap.js');
+  pin('index.html','href=','manifest.json');
+}
 export function assemble(web,config) {
   assertSource();
   const data={};
@@ -56,7 +71,7 @@ export function assemble(web,config) {
       data[k]=Buffer.from(JSON.stringify(base));
     }else data[k]=file(web,k);
   }
-  data['index.html']=bindBridge(data['index.html'],data['vendor/nest.js']);
+  bindReleaseAssets(data);
   assert(data['index.html'].includes(connectSources(config)+'"'), 'CSP and SDK configuration differ');
   // flutter_bootstrap.js already embeds the loader. Keep one copy in the
   // package and fail if Flutter or the HTML ever needs a standalone loader.
